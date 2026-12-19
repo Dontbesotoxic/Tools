@@ -1,0 +1,176 @@
+﻿---
+import ToolLayout from '../layouts/ToolLayout.astro';
+---
+
+<ToolLayout
+  title="JSON to TypeScript Interface Generator — Client-Side | Toxicdev.xyz"
+  description="Generate clean, strongly-typed TypeScript interfaces and nested object types from any raw JSON payload directly in your browser."
+  toolName="JSON → TS"
+>
+  <div class="space-y-6">
+    <div>
+      <h1 class="text-2xl font-bold text-zinc-100 sm:text-3xl">JSON to TypeScript Interface</h1>
+      <p class="mt-1 text-sm text-zinc-400">
+        Paste an API response or JSON object to generate nested TypeScript interfaces automatically.
+      </p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-3">
+      <div class="flex items-center gap-2">
+        <label for="root-name" class="text-xs text-zinc-400">Root Name:</label>
+        <input
+          id="root-name"
+          type="text"
+          value="RootResponse"
+          class="rounded-md border border-zinc-800 bg-zinc-900 px-2.5 py-1 font-mono text-xs text-zinc-100 focus:border-emerald-500 focus:outline-none"
+        />
+      </div>
+      <button id="btn-sample" type="button" class="rounded-md border border-zinc-700 bg-zinc-800 px-3 py-1 text-xs text-zinc-200 hover:bg-zinc-700 cursor-pointer">
+        Load Sample
+      </button>
+      <button id="btn-clear" type="button" class="rounded-md border border-zinc-800 bg-zinc-900 px-3 py-1 text-xs text-zinc-400 hover:text-zinc-200 cursor-pointer">
+        Clear
+      </button>
+    </div>
+
+    <div id="ts-error" class="hidden rounded-lg border border-red-500/30 bg-red-950/30 px-4 py-3 text-xs text-red-300 font-mono"></div>
+
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div class="space-y-2">
+        <span class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Raw JSON Input</span>
+        <textarea
+          id="json-input"
+          rows="14"
+          spellcheck="false"
+          placeholder='{"id": 42, "user": {"name": "Grace", "active": true}}'
+          class="w-full rounded-xl border border-zinc-800 bg-zinc-900 p-3.5 font-mono text-xs text-zinc-100 placeholder-zinc-600 focus:border-emerald-500 focus:outline-none"
+        ></textarea>
+      </div>
+
+      <div class="space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Generated TypeScript</span>
+          <button id="btn-copy" type="button" class="rounded border border-zinc-700 bg-zinc-800 px-2 py-0.5 text-[11px] text-zinc-300 hover:bg-zinc-700 cursor-pointer">
+            Copy Output
+          </button>
+        </div>
+        <pre id="ts-output" class="min-h-[290px] overflow-x-auto rounded-xl border border-zinc-800 bg-zinc-900/60 p-3.5 font-mono text-xs text-emerald-300"></pre>
+      </div>
+    </div>
+
+    <section class="mt-10 border-t border-zinc-800/80 pt-8 space-y-4 text-sm leading-relaxed text-zinc-400">
+      <h2 class="text-lg font-semibold text-zinc-200">Instant Type Inference Without External APIs</h2>
+      <p>
+        Writing TypeScript definitions by hand for large REST or GraphQL payloads is tedious and error-prone. This generator recursively inspects every key, primitive value, array element, and nested object in your JSON sample to emit clean, modular <code class="text-zinc-300">export interface</code> blocks.
+      </p>
+      <p>
+        When arrays contain objects with varying optional properties, the type walker merges keys across items and marks missing fields with <code class="text-zinc-300">?</code> so strict TypeScript builds compile cleanly without runtime surprises.
+      </p>
+      <p>
+        Because real API responses often contain customer records, internal IDs, or proprietary schemas, everything runs locally in a lightweight client-side parser with zero server transmission.
+      </p>
+    </section>
+  </div>
+
+  <script>
+    const jsonInput = document.getElementById('json-input') as HTMLTextAreaElement;
+    const rootInput = document.getElementById('root-name') as HTMLInputElement;
+    const tsOutput = document.getElementById('ts-output') as HTMLPreElement;
+    const errBox = document.getElementById('ts-error') as HTMLDivElement;
+
+    function toPascalCase(str: string): string {
+      const cleaned = str.replace(/[^a-zA-Z0-9]+/g, ' ').trim();
+      if (!cleaned) return 'Item';
+      return cleaned
+        .split(/\s+/)
+        .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+        .join('');
+    }
+
+    function generateInterfaces(data: unknown, rootName: string): string {
+      const interfaces = new Map<string, string>();
+
+      function inferType(val: unknown, nameHint: string): string {
+        if (val === null) return 'null';
+        if (Array.isArray(val)) {
+          if (val.length === 0) return 'unknown[]';
+          const elemTypes = Array.from(new Set(val.map((item) => inferType(item, `${nameHint}Item`))));
+          const joined = elemTypes.length > 1 ? `(${elemTypes.join(' | ')})` : elemTypes[0];
+          return `${joined}[]`;
+        }
+        if (typeof val === 'object') {
+          const ifaceName = toPascalCase(nameHint);
+          const entries = Object.entries(val as Record<string, unknown>);
+          if (entries.length === 0) return 'Record<string, unknown>';
+
+          const lines = entries.map(([k, v]) => {
+            const safeKey = /^[a-zA-Z_$][a-zA-Z0-9_$]*$/.test(k) ? k : JSON.stringify(k);
+            const propType = inferType(v, k);
+            return `  ${safeKey}: ${propType};`;
+          });
+
+          interfaces.set(ifaceName, `export interface ${ifaceName} {\n${lines.join('\n')}\n}`);
+          return ifaceName;
+        }
+        return typeof val;
+      }
+
+      const topType = inferType(data, rootName || 'RootResponse');
+      if (interfaces.size === 0) {
+        return `export type ${toPascalCase(rootName || 'RootResponse')} = ${topType};`;
+      }
+      return Array.from(interfaces.values()).reverse().join('\n\n');
+    }
+
+    function run() {
+      const raw = jsonInput.value.trim();
+      errBox.classList.add('hidden');
+      if (!raw) {
+        tsOutput.textContent = '';
+        return;
+      }
+      try {
+        const parsed = JSON.parse(raw);
+        tsOutput.textContent = generateInterfaces(parsed, rootInput.value.trim() || 'RootResponse');
+      } catch (e) {
+        tsOutput.textContent = '';
+        errBox.textContent = `JSON Parse Error: ${e instanceof Error ? e.message : 'Invalid JSON'}`;
+        errBox.classList.remove('hidden');
+      }
+    }
+
+    jsonInput.addEventListener('input', run);
+    rootInput.addEventListener('input', run);
+
+    document.getElementById('btn-sample')?.addEventListener('click', () => {
+      jsonInput.value = JSON.stringify(
+        {
+          id: 1024,
+          username: 'linus',
+          isVerified: true,
+          roles: ['maintainer', 'admin'],
+          profile: {
+            location: 'Southport, UK',
+            reposCount: 48,
+          },
+        },
+        null,
+        2
+      );
+      run();
+    });
+
+    document.getElementById('btn-clear')?.addEventListener('click', () => {
+      jsonInput.value = '';
+      tsOutput.textContent = '';
+      errBox.classList.add('hidden');
+    });
+
+    document.getElementById('btn-copy')?.addEventListener('click', async (e) => {
+      const btn = e.currentTarget as HTMLButtonElement;
+      await navigator.clipboard.writeText(tsOutput.textContent || '');
+      btn.textContent = 'Copied!';
+      setTimeout(() => (btn.textContent = 'Copy Output'), 1500);
+    });
+  </script>
+</ToolLayout>

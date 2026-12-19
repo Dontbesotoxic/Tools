@@ -1,0 +1,156 @@
+﻿---
+import ToolLayout from '../layouts/ToolLayout.astro';
+---
+
+<ToolLayout
+  title="JSON to YAML & YAML to JSON Converter — Client-Side | Toxicdev.xyz"
+  description="Convert JSON to YAML and YAML to JSON instantaneously in your browser using js-yaml. Ideal for Kubernetes manifests, Docker Compose, and CI/CD configs."
+  toolName="JSON / YAML"
+>
+  <div class="space-y-6">
+    <div>
+      <h1 class="text-2xl font-bold text-zinc-100 sm:text-3xl">JSON ↔ YAML Converter</h1>
+      <p class="mt-1 text-sm text-zinc-400">
+        Paste JSON on the left or YAML on the right—both panels stay synced with instant syntax validation.
+      </p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <button id="btn-sample" type="button" class="rounded-md border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs text-zinc-200 hover:bg-zinc-700 transition-colors cursor-pointer">
+        Load Sample
+      </button>
+      <button id="btn-clear" type="button" class="rounded-md border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-xs text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer">
+        Clear Both
+      </button>
+    </div>
+
+    <div id="sync-error" class="hidden rounded-lg border border-red-500/30 bg-red-950/30 px-4 py-3 text-xs text-red-300 font-mono"></div>
+
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div class="space-y-2">
+        <div class="flex items-center justify-between">
+          <label for="json-box" class="text-xs font-semibold uppercase tracking-wider text-zinc-400">JSON</label>
+          <button data-copy-val="json-box" type="button" class="copy-val-btn rounded border border-zinc-700 bg-zinc-800 px-2 py-0.5 text-[11px] text-zinc-300 hover:bg-zinc-700 cursor-pointer">
+            Copy Output
+          </button>
+        </div>
+        <textarea
+          id="json-box"
+          rows="14"
+          spellcheck="false"
+          placeholder='{"service": "api", "replicas": 3}'
+          class="w-full rounded-xl border border-zinc-800 bg-zinc-900 p-3.5 font-mono text-xs text-emerald-300 placeholder-zinc-600 focus:border-emerald-500 focus:outline-none"
+        ></textarea>
+      </div>
+
+      <div class="space-y-2">
+        <div class="flex items-center justify-between">
+          <label for="yaml-box" class="text-xs font-semibold uppercase tracking-wider text-zinc-400">YAML</label>
+          <button data-copy-val="yaml-box" type="button" class="copy-val-btn rounded border border-zinc-700 bg-zinc-800 px-2 py-0.5 text-[11px] text-zinc-300 hover:bg-zinc-700 cursor-pointer">
+            Copy Output
+          </button>
+        </div>
+        <textarea
+          id="yaml-box"
+          rows="14"
+          spellcheck="false"
+          placeholder="service: api&#10;replicas: 3"
+          class="w-full rounded-xl border border-zinc-800 bg-zinc-900 p-3.5 font-mono text-xs text-sky-300 placeholder-zinc-600 focus:border-emerald-500 focus:outline-none"
+        ></textarea>
+      </div>
+    </div>
+
+    <section class="mt-10 border-t border-zinc-800/80 pt-8 space-y-4 text-sm leading-relaxed text-zinc-400">
+      <h2 class="text-lg font-semibold text-zinc-200">Converting Between JSON and YAML Safely</h2>
+      <p>
+        JSON and YAML are the two dominant data serialization formats in modern cloud infrastructure. While REST APIs and package manifests rely on strict JSON syntax, DevOps tools like Kubernetes, GitHub Actions, and Docker Compose favor YAML for its concise, indentation-based readability.
+      </p>
+      <p>
+        Configuration files frequently contain internal hostnames, environment variable mappings, and service topology details that should never be uploaded to unknown third-party servers. This converter runs <code class="text-zinc-300">js-yaml</code> entirely inside your browser's memory with zero network calls.
+      </p>
+      <p>
+        Editing either panel parses the input immediately and formats the opposite representation cleanly. If a stray tab character, unclosed bracket, or invalid indentation breaks syntax, an inline parser message pinpoints the exact line and column error so you can fix it before deploying.
+      </p>
+    </section>
+  </div>
+
+  <script>
+    import { dump, load } from 'js-yaml';
+
+    const jsonBox = document.getElementById('json-box') as HTMLTextAreaElement;
+    const yamlBox = document.getElementById('yaml-box') as HTMLTextAreaElement;
+    const errBox = document.getElementById('sync-error') as HTMLDivElement;
+
+    function showError(msg: string) {
+      errBox.textContent = msg;
+      errBox.classList.remove('hidden');
+    }
+
+    function clearError() {
+      errBox.classList.add('hidden');
+    }
+
+    jsonBox.addEventListener('input', () => {
+      const val = jsonBox.value.trim();
+      clearError();
+      if (!val) {
+        yamlBox.value = '';
+        return;
+      }
+      try {
+        const parsed = JSON.parse(val);
+        yamlBox.value = dump(parsed, { indent: 2, lineWidth: -1 });
+      } catch (e) {
+        showError(`JSON Error: ${e instanceof Error ? e.message : 'Invalid JSON'}`);
+      }
+    });
+
+    yamlBox.addEventListener('input', () => {
+      const val = yamlBox.value.trim();
+      clearError();
+      if (!val) {
+        jsonBox.value = '';
+        return;
+      }
+      try {
+        const parsed = load(val);
+        jsonBox.value = JSON.stringify(parsed, null, 2);
+      } catch (e) {
+        showError(`YAML Error: ${e instanceof Error ? e.message : 'Invalid YAML'}`);
+      }
+    });
+
+    document.getElementById('btn-sample')?.addEventListener('click', () => {
+      jsonBox.value = JSON.stringify(
+        {
+          apiVersion: 'apps/v1',
+          kind: 'Deployment',
+          metadata: { name: 'toxicdev-worker', labels: { tier: 'edge' } },
+          spec: { replicas: 2, strategy: { type: 'RollingUpdate' } },
+        },
+        null,
+        2
+      );
+      jsonBox.dispatchEvent(new Event('input'));
+    });
+
+    document.getElementById('btn-clear')?.addEventListener('click', () => {
+      jsonBox.value = '';
+      yamlBox.value = '';
+      clearError();
+    });
+
+    document.querySelectorAll('.copy-val-btn').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const id = (btn as HTMLElement).dataset.copyVal;
+        const el = id ? (document.getElementById(id) as HTMLTextAreaElement) : null;
+        if (!el) return;
+        await navigator.clipboard.writeText(el.value);
+        const orig = btn.textContent;
+        btn.textContent = 'Copied!';
+        setTimeout(() => (btn.textContent = orig), 1500);
+      });
+    });
+  </script>
+</ToolLayout>
+

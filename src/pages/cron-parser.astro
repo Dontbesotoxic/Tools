@@ -1,0 +1,120 @@
+﻿---
+import ToolLayout from '../layouts/ToolLayout.astro';
+---
+
+<ToolLayout
+  title="Cron Expression Parser & Explainer — Client-Side | Toxicdev.xyz"
+  description="Translate standard 5-field Linux crontab and 6-field Quartz cron expressions into clear, human-readable schedules using cronstrue."
+  toolName="Cron Parser"
+>
+  <div class="space-y-6">
+    <div>
+      <h1 class="text-2xl font-bold text-zinc-100 sm:text-3xl">Cron Expression Parser</h1>
+      <p class="mt-1 text-sm text-zinc-400">
+        Enter a 5-field standard crontab or 6-field Quartz cron expression to verify its exact schedule.
+      </p>
+    </div>
+
+    <div class="space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <label for="cron-input" class="text-xs font-semibold uppercase tracking-wider text-zinc-400">
+          Cron Expression
+        </label>
+        <div class="flex flex-wrap gap-1.5">
+          <button data-preset="*/15 * * * *" type="button" class="preset-btn rounded border border-zinc-700 bg-zinc-800 px-2.5 py-1 font-mono text-[11px] text-zinc-300 hover:bg-zinc-700 cursor-pointer">
+            */15 * * * *
+          </button>
+          <button data-preset="0 9 * * 1-5" type="button" class="preset-btn rounded border border-zinc-700 bg-zinc-800 px-2.5 py-1 font-mono text-[11px] text-zinc-300 hover:bg-zinc-700 cursor-pointer">
+            0 9 * * 1-5
+          </button>
+          <button data-preset="0 0 1 * *" type="button" class="preset-btn rounded border border-zinc-700 bg-zinc-800 px-2.5 py-1 font-mono text-[11px] text-zinc-300 hover:bg-zinc-700 cursor-pointer">
+            0 0 1 * *
+          </button>
+        </div>
+      </div>
+
+      <input
+        id="cron-input"
+        type="text"
+        value="*/15 * * * *"
+        spellcheck="false"
+        placeholder="* * * * *"
+        class="w-full rounded-xl border border-zinc-800 bg-zinc-900 px-4 py-3.5 font-mono text-lg text-emerald-300 placeholder-zinc-600 focus:border-emerald-500 focus:outline-none"
+      />
+
+      <div class="grid grid-cols-5 gap-2 text-center font-mono text-[11px] text-zinc-500">
+        <div class="rounded bg-zinc-900/60 py-1">Minute (0-59)</div>
+        <div class="rounded bg-zinc-900/60 py-1">Hour (0-23)</div>
+        <div class="rounded bg-zinc-900/60 py-1">Day (1-31)</div>
+        <div class="rounded bg-zinc-900/60 py-1">Month (1-12)</div>
+        <div class="rounded bg-zinc-900/60 py-1">Weekday (0-6)</div>
+      </div>
+    </div>
+
+    <div id="cron-error" class="hidden rounded-lg border border-red-500/30 bg-red-950/30 px-4 py-3 text-xs text-red-300 font-mono"></div>
+
+    <div id="cron-result-card" class="rounded-xl border border-zinc-800 bg-zinc-900/60 p-5 space-y-3">
+      <div class="flex items-center justify-between">
+        <span class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Human-Readable Schedule</span>
+        <button id="btn-copy" type="button" class="rounded border border-zinc-700 bg-zinc-800 px-2.5 py-1 text-xs text-zinc-300 hover:bg-zinc-700 cursor-pointer">
+          Copy Output
+        </button>
+      </div>
+      <p id="cron-output" class="text-xl font-semibold text-zinc-100">Every 15 minutes</p>
+    </div>
+
+    <section class="mt-10 border-t border-zinc-800/80 pt-8 space-y-4 text-sm leading-relaxed text-zinc-400">
+      <h2 class="text-lg font-semibold text-zinc-200">Understanding Cron Scheduling Syntax</h2>
+      <p>
+        Cron expressions define recurring background jobs across Linux crontabs, Kubernetes CronJobs, AWS EventBridge, and GitHub Actions workflows. Standard UNIX cron strings contain five space-separated fields representing minute, hour, day of month, month, and day of week.
+      </p>
+      <p>
+        Special operators allow flexible intervals: an asterisk (<code class="text-zinc-300">*</code>) matches every possible value, a slash (<code class="text-zinc-300">/</code>) specifies step increments like <code class="text-zinc-300">*/15</code>, hyphens (<code class="text-zinc-300">-</code>) define inclusive ranges such as <code class="text-zinc-300">1-5</code> for Monday through Friday, and commas separate discrete lists.
+      </p>
+      <p>
+        A single misplaced field can accidentally trigger a database backup every minute instead of once a day. Powered locally by <code class="text-zinc-300">cronstrue</code>, this parser validates field bounds and translates cryptic expressions into unambiguous English immediately.
+      </p>
+    </section>
+  </div>
+
+  <script>
+    import cronstrue from 'cronstrue';
+
+    const input = document.getElementById('cron-input') as HTMLInputElement;
+    const output = document.getElementById('cron-output') as HTMLParagraphElement;
+    const errBox = document.getElementById('cron-error') as HTMLDivElement;
+
+    function parseCron() {
+      const expr = input.value.trim();
+      errBox.classList.add('hidden');
+      if (!expr) {
+        output.textContent = 'Enter a cron expression above...';
+        return;
+      }
+      try {
+        output.textContent = cronstrue.toString(expr, { use24HourTimeFormat: true });
+      } catch (e) {
+        output.textContent = '—';
+        errBox.textContent = `Invalid Cron Expression: ${e instanceof Error ? e.message : String(e)}`;
+        errBox.classList.remove('hidden');
+      }
+    }
+
+    input.addEventListener('input', parseCron);
+    parseCron();
+
+    document.querySelectorAll('.preset-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        input.value = (btn as HTMLElement).dataset.preset || '';
+        parseCron();
+      });
+    });
+
+    document.getElementById('btn-copy')?.addEventListener('click', async (e) => {
+      const btn = e.currentTarget as HTMLButtonElement;
+      await navigator.clipboard.writeText(output.textContent || '');
+      btn.textContent = 'Copied!';
+      setTimeout(() => (btn.textContent = 'Copy Output'), 1500);
+    });
+  </script>
+</ToolLayout>

@@ -1,0 +1,136 @@
+﻿---
+import ToolLayout from '../layouts/ToolLayout.astro';
+---
+
+<ToolLayout
+  title="Text & Code Diff Checker — Client-Side | Toxicdev.xyz"
+  description="Compare two blocks of text, JSON, or source code locally in your browser using jsdiff to highlight line additions and deletions."
+  toolName="Text Diff"
+>
+  <div class="space-y-6">
+    <div>
+      <h1 class="text-2xl font-bold text-zinc-100 sm:text-3xl">Text & Code Diff Checker</h1>
+      <p class="mt-1 text-sm text-zinc-400">
+        Compare original and modified text or configuration files line-by-line without uploading proprietary code.
+      </p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <button id="btn-sample" type="button" class="rounded-md border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs text-zinc-200 hover:bg-zinc-700 cursor-pointer">
+        Load Sample
+      </button>
+      <button id="btn-clear" type="button" class="rounded-md border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-xs text-zinc-400 hover:text-zinc-200 cursor-pointer">
+        Clear
+      </button>
+      <button id="btn-copy" type="button" class="rounded-md border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs text-zinc-200 hover:bg-zinc-700 cursor-pointer">
+        Copy Unified Diff
+      </button>
+    </div>
+
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div class="space-y-2">
+        <label for="diff-old" class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Original Text</label>
+        <textarea
+          id="diff-old"
+          rows="10"
+          spellcheck="false"
+          placeholder="Paste original version..."
+          class="w-full rounded-xl border border-zinc-800 bg-zinc-900 p-3.5 font-mono text-xs text-zinc-100 placeholder-zinc-600 focus:border-emerald-500 focus:outline-none"
+        ></textarea>
+      </div>
+
+      <div class="space-y-2">
+        <label for="diff-new" class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Modified Text</label>
+        <textarea
+          id="diff-new"
+          rows="10"
+          spellcheck="false"
+          placeholder="Paste modified version..."
+          class="w-full rounded-xl border border-zinc-800 bg-zinc-900 p-3.5 font-mono text-xs text-zinc-100 placeholder-zinc-600 focus:border-emerald-500 focus:outline-none"
+        ></textarea>
+      </div>
+    </div>
+
+    <div class="space-y-2">
+      <span class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Line Diff Output</span>
+      <pre id="diff-output" class="min-h-[160px] overflow-x-auto rounded-xl border border-zinc-800 bg-zinc-900/60 p-4 font-mono text-xs leading-relaxed"></pre>
+    </div>
+
+    <section class="mt-10 border-t border-zinc-800/80 pt-8 space-y-4 text-sm leading-relaxed text-zinc-400">
+      <h2 class="text-lg font-semibold text-zinc-200">Private Client-Side Diff Comparison</h2>
+      <p>
+        Comparing two versions of an environment file, SQL migration, or minified API response is part of daily debugging. However, pasting proprietary source code or <code class="text-zinc-300">.env</code> configurations into online diff checkers exposes sensitive intellectual property to remote servers.
+      </p>
+      <p>
+        This utility runs the <code class="text-zinc-300">diff</code> (jsdiff) Myers diff algorithm directly inside your browser tab. Additions are highlighted in green with a <code class="text-zinc-300">+</code> prefix, while removed lines appear in red with a <code class="text-zinc-300">-</code> prefix.
+      </p>
+      <p>
+        You can also export a clean unified patch output with one click to attach directly to pull requests, commit messages, or incident post-mortems.
+      </p>
+    </section>
+  </div>
+
+  <script>
+    import { diffLines, createTwoFilesPatch } from 'diff';
+
+    const oldEl = document.getElementById('diff-old') as HTMLTextAreaElement;
+    const newEl = document.getElementById('diff-new') as HTMLTextAreaElement;
+    const outEl = document.getElementById('diff-output') as HTMLPreElement;
+
+    function renderDiff() {
+      const a = oldEl.value;
+      const b = newEl.value;
+      outEl.innerHTML = '';
+
+      if (!a && !b) {
+        outEl.innerHTML = '<span class="text-zinc-600">Enter text in both panels to inspect changes...</span>';
+        return;
+      }
+
+      const parts = diffLines(a, b);
+      const frag = document.createDocumentFragment();
+
+      parts.forEach((part) => {
+        const span = document.createElement('span');
+        const prefix = part.added ? '+ ' : part.removed ? '- ' : '  ';
+        const lines = part.value.replace(/\n$/, '').split('\n');
+        span.textContent = lines.map((l) => prefix + l).join('\n') + '\n';
+
+        if (part.added) {
+          span.className = 'block bg-emerald-950/50 text-emerald-300';
+        } else if (part.removed) {
+          span.className = 'block bg-red-950/50 text-red-300';
+        } else {
+          span.className = 'block text-zinc-400';
+        }
+        frag.appendChild(span);
+      });
+
+      outEl.appendChild(frag);
+    }
+
+    oldEl.addEventListener('input', renderDiff);
+    newEl.addEventListener('input', renderDiff);
+    renderDiff();
+
+    document.getElementById('btn-sample')?.addEventListener('click', () => {
+      oldEl.value = 'PORT=3000\nNODE_ENV=development\nDEBUG=true\nCACHE_TTL=60';
+      newEl.value = 'PORT=8080\nNODE_ENV=production\nCACHE_TTL=3600\nENABLE_EDGE=true';
+      renderDiff();
+    });
+
+    document.getElementById('btn-clear')?.addEventListener('click', () => {
+      oldEl.value = '';
+      newEl.value = '';
+      renderDiff();
+    });
+
+    document.getElementById('btn-copy')?.addEventListener('click', async (e) => {
+      const btn = e.currentTarget as HTMLButtonElement;
+      const patch = createTwoFilesPatch('original.txt', 'modified.txt', oldEl.value, newEl.value);
+      await navigator.clipboard.writeText(patch);
+      btn.textContent = 'Copied Patch!';
+      setTimeout(() => (btn.textContent = 'Copy Unified Diff'), 1500);
+    });
+  </script>
+</ToolLayout>

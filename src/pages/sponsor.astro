@@ -1,0 +1,142 @@
+﻿---
+import ToolLayout from '../layouts/ToolLayout.astro';
+---
+
+<ToolLayout
+  title="Sponsor & Support Toxicdev.xyz"
+  description="Keep Toxicdev.xyz fast, free, and 100% client-side. Buy a beer for Toxic on Ko-fi or sponsor the developer sidebar slot."
+  showPrivacyBadge={false}
+>
+  <div class="max-w-2xl space-y-8">
+    <div class="space-y-3">
+      <h1 class="text-3xl font-bold text-zinc-100">Support & Sponsor Toxicdev.xyz</h1>
+      <p class="text-sm leading-relaxed text-zinc-400">
+        Toxicdev.xyz runs 100% client-side with zero tracking cookies, zero paywalls, and zero popup bloat. Support ongoing development or book the sidebar sponsorship slot below.
+      </p>
+    </div>
+
+    <!-- Direct Ko-fi Tip Card -->
+    <div class="rounded-xl border border-emerald-500/30 bg-emerald-950/20 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="space-y-1.5">
+        <span class="rounded bg-emerald-500/20 px-2 py-0.5 font-mono text-[11px] text-emerald-300">For Developers</span>
+        <h2 class="text-lg font-semibold text-zinc-100">Buy a Beer for Toxic (£5)</h2>
+        <p class="text-xs leading-relaxed text-zinc-400 max-w-md">
+          Saved time debugging a JWT, cron job, or config? Chip in on Ko-fi to cover domain renewals and new tools.
+        </p>
+      </div>
+      <a
+        href="https://ko-fi.com/toxicdev"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="shrink-0 rounded-lg bg-emerald-500 px-5 py-2.5 text-center text-xs font-semibold text-zinc-950 hover:bg-emerald-400 transition-colors"
+      >
+        ko-fi.com/toxicdev →
+      </a>
+    </div>
+
+    <!-- Sponsor Inquiry Form (Static Form-to-Email via Web3Forms) -->
+    <div class="rounded-xl border border-zinc-800 bg-zinc-900/60 p-6 space-y-4">
+      <div class="space-y-1">
+        <span class="rounded bg-zinc-800 px-2 py-0.5 font-mono text-[11px] text-zinc-300">For DevTools & SaaS</span>
+        <h2 class="text-lg font-semibold text-zinc-100">Sponsor the Sidebar Slot</h2>
+        <p class="text-xs text-zinc-400">
+          Send a quick inquiry below—messages go straight to my inbox without opening an email client.
+        </p>
+      </div>
+
+      <form id="sponsor-form" action="https://web3forms.com" method="POST" class="space-y-4">
+        <input type="hidden" name="access_key" value="ce58386b-8c33-4cea-ae31-5246f6ea800c" />
+        <input type="hidden" name="subject" value="New Toxicdev.xyz Sponsorship Inquiry" />
+        <input type="checkbox" name="botcheck" class="hidden" style="display: none;" />
+
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div class="space-y-1.5">
+            <label for="sp-name" class="text-xs text-zinc-400">Your Name / Company</label>
+            <input
+              id="sp-name"
+              name="name"
+              type="text"
+              required
+              placeholder="Acme DevTools"
+              class="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3.5 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-emerald-500 focus:outline-none"
+            />
+          </div>
+
+          <div class="space-y-1.5">
+            <label for="sp-email" class="text-xs text-zinc-400">Work Email</label>
+            <input
+              id="sp-email"
+              name="email"
+              type="email"
+              required
+              placeholder="you@company.com"
+              class="w-full rounded-lg border border-zinc-800 bg-zinc-950 px-3.5 py-2 text-xs text-zinc-100 placeholder-zinc-600 focus:border-emerald-500 focus:outline-none"
+            />
+          </div>
+        </div>
+
+        <div class="space-y-1.5">
+          <label for="sp-message" class="text-xs text-zinc-400">Campaign Details / Product URL</label>
+          <textarea
+            id="sp-message"
+            name="message"
+            rows="4"
+            required
+            placeholder="Tell me about your developer tool, target dates, or budget..."
+            class="w-full rounded-lg border border-zinc-800 bg-zinc-950 p-3.5 text-xs text-zinc-100 placeholder-zinc-600 focus:border-emerald-500 focus:outline-none"
+          ></textarea>
+        </div>
+
+        <div class="flex items-center justify-between gap-4">
+          <button
+            id="sp-submit"
+            type="submit"
+            class="rounded-lg bg-zinc-100 px-5 py-2 text-xs font-semibold text-zinc-950 hover:bg-emerald-400 transition-colors cursor-pointer"
+          >
+            Send Inquiry
+          </button>
+          <p id="sp-status" class="text-xs text-zinc-400"></p>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const form = document.getElementById('sponsor-form') as HTMLFormElement | null;
+    const status = document.getElementById('sp-status');
+    const submitBtn = document.getElementById('sp-submit') as HTMLButtonElement | null;
+
+    form?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!status || !submitBtn) return;
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Sending...';
+      status.textContent = '';
+
+      try {
+        const res = await fetch(form.action, {
+          method: 'POST',
+          body: new FormData(form),
+        });
+        const data = await res.json();
+
+        if (data.success) {
+          status.textContent = 'Sent! I will reply to your email shortly.';
+          status.className = 'text-xs text-emerald-400';
+          form.reset();
+        } else {
+          status.textContent = data.message || 'Could not send message. Please try again.';
+          status.className = 'text-xs text-red-400';
+        }
+      } catch {
+        status.textContent = 'Network error. Please check your connection.';
+        status.className = 'text-xs text-red-400';
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Send Inquiry';
+      }
+    });
+  </script>
+</ToolLayout>
+

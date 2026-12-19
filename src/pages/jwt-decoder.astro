@@ -1,0 +1,187 @@
+﻿---
+import ToolLayout from '../layouts/ToolLayout.astro';
+---
+
+<ToolLayout
+  title="JWT Decoder & Inspector — Client-Side | Toxicdev.xyz"
+  description="Decode JSON Web Tokens (JWT) instantly in your browser using jose. Inspect headers, claims, and expiration timestamps without sending sensitive tokens to any server."
+  toolName="JWT Decoder"
+>
+  <div class="space-y-6">
+    <div>
+      <h1 class="text-2xl font-bold text-zinc-100 sm:text-3xl">JWT Decoder & Inspector</h1>
+      <p class="mt-1 text-sm text-zinc-400">
+        Paste a Bearer token or raw JWT below to inspect its header, payload claims, and expiration status.
+      </p>
+    </div>
+
+    <div class="space-y-2">
+      <div class="flex items-center justify-between">
+        <label for="jwt-input" class="text-xs font-semibold uppercase tracking-wider text-zinc-400">
+          Encoded JWT
+        </label>
+        <div class="flex items-center gap-2">
+          <button
+            id="btn-sample"
+            type="button"
+            class="rounded-md border border-zinc-700 bg-zinc-800 px-2.5 py-1 text-xs text-zinc-200 hover:bg-zinc-700 transition-colors cursor-pointer"
+          >
+            Load Sample
+          </button>
+          <button
+            id="btn-clear"
+            type="button"
+            class="rounded-md border border-zinc-800 bg-zinc-900 px-2.5 py-1 text-xs text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer"
+          >
+            Clear
+          </button>
+        </div>
+      </div>
+
+      <textarea
+        id="jwt-input"
+        rows="4"
+        spellcheck="false"
+        placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+        class="w-full rounded-xl border border-zinc-800 bg-zinc-900 p-3.5 font-mono text-xs text-zinc-100 placeholder-zinc-600 focus:border-emerald-500 focus:outline-none"
+      ></textarea>
+    </div>
+
+    <div id="jwt-error" class="hidden rounded-lg border border-red-500/30 bg-red-950/30 px-4 py-3 text-xs text-red-300 font-mono"></div>
+
+    <div id="jwt-status" class="hidden flex flex-wrap gap-2 text-xs"></div>
+
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div class="rounded-xl border border-zinc-800 bg-zinc-900/60 p-4 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Header (JOSE)</span>
+          <button
+            data-copy="header-out"
+            type="button"
+            class="copy-btn rounded border border-zinc-700 bg-zinc-800 px-2 py-0.5 text-[11px] text-zinc-300 hover:bg-zinc-700 transition-colors cursor-pointer"
+          >
+            Copy Output
+          </button>
+        </div>
+        <pre id="header-out" class="overflow-x-auto font-mono text-xs text-emerald-300 min-h-[140px]">{}</pre>
+      </div>
+
+      <div class="rounded-xl border border-zinc-800 bg-zinc-900/60 p-4 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Payload (Claims)</span>
+          <button
+            data-copy="payload-out"
+            type="button"
+            class="copy-btn rounded border border-zinc-700 bg-zinc-800 px-2 py-0.5 text-[11px] text-zinc-300 hover:bg-zinc-700 transition-colors cursor-pointer"
+          >
+            Copy Output
+          </button>
+        </div>
+        <pre id="payload-out" class="overflow-x-auto font-mono text-xs text-sky-300 min-h-[140px]">{}</pre>
+      </div>
+    </div>
+
+    <section class="mt-10 border-t border-zinc-800/80 pt-8 space-y-4 text-sm leading-relaxed text-zinc-400">
+      <h2 class="text-lg font-semibold text-zinc-200">How Client-Side JWT Decoding Works</h2>
+      <p>
+        A JSON Web Token (JWT) consists of three Base64URL-encoded segments separated by dots: the header, the payload, and the cryptographic signature. Because the header and payload are encoded rather than encrypted, any application can read the underlying JSON claims without needing the secret signing key.
+      </p>
+      <p>
+        Pasting production authentication tokens into third-party web tools is a common security risk if those websites log requests on a backend server. This utility uses the standard <code class="text-zinc-300">jose</code> library directly inside your browser's JavaScript runtime, ensuring your credentials, user IDs, and session tokens never leave your device.
+      </p>
+      <p>
+        When standard numeric timestamps such as <code class="text-zinc-300">exp</code> (Expiration Time), <code class="text-zinc-300">iat</code> (Issued At), or <code class="text-zinc-300">nbf</code> (Not Before) are present, the inspector automatically converts Unix epoch seconds into readable UTC and local dates so you can quickly debug expired API sessions.
+      </p>
+    </section>
+  </div>
+
+  <script>
+    import { decodeJwt, decodeProtectedHeader } from 'jose';
+
+    const input = document.getElementById('jwt-input') as HTMLTextAreaElement;
+    const headerOut = document.getElementById('header-out') as HTMLPreElement;
+    const payloadOut = document.getElementById('payload-out') as HTMLPreElement;
+    const errorBox = document.getElementById('jwt-error') as HTMLDivElement;
+    const statusBox = document.getElementById('jwt-status') as HTMLDivElement;
+    const sampleBtn = document.getElementById('btn-sample');
+    const clearBtn = document.getElementById('btn-clear');
+
+    const SAMPLE_JWT =
+      'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c3JfOTg3NjU0MzIxIiwibmFtZSI6IkFkYSBMb3ZlbGFjZSIsInJvbGUiOiJhZG1pbiIsImlhdCI6MTcwMDAwMDAwMCwiZXhwIjoxOTAwMDAwMDAwfQ.signature_placeholder_not_verified';
+
+    function formatTimestamp(unixSec: unknown): string | null {
+      if (typeof unixSec !== 'number') return null;
+      return new Date(unixSec * 1000).toUTCString();
+    }
+
+    function parseToken() {
+      const raw = input.value.trim().replace(/^Bearer\s+/i, '');
+      errorBox.classList.add('hidden');
+      statusBox.classList.add('hidden');
+      statusBox.innerHTML = '';
+
+      if (!raw) {
+        headerOut.textContent = '{}';
+        payloadOut.textContent = '{}';
+        return;
+      }
+
+      try {
+        const header = decodeProtectedHeader(raw);
+        const payload = decodeJwt(raw);
+
+        headerOut.textContent = JSON.stringify(header, null, 2);
+        payloadOut.textContent = JSON.stringify(payload, null, 2);
+
+        const badges: string[] = [];
+        if (typeof payload.exp === 'number') {
+          const isExpired = payload.exp * 1000 < Date.now();
+          badges.push(
+            isExpired
+              ? `<span class="rounded-md border border-red-500/30 bg-red-950/40 px-2.5 py-1 text-red-300">Expired: ${formatTimestamp(payload.exp)}</span>`
+              : `<span class="rounded-md border border-emerald-500/30 bg-emerald-950/40 px-2.5 py-1 text-emerald-300">Valid until: ${formatTimestamp(payload.exp)}</span>`
+          );
+        }
+        if (typeof payload.iat === 'number') {
+          badges.push(
+            `<span class="rounded-md border border-zinc-700 bg-zinc-800/80 px-2.5 py-1 text-zinc-300">Issued: ${formatTimestamp(payload.iat)}</span>`
+          );
+        }
+
+        if (badges.length > 0) {
+          statusBox.innerHTML = badges.join('');
+          statusBox.classList.remove('hidden');
+        }
+      } catch (err) {
+        headerOut.textContent = '{}';
+        payloadOut.textContent = '{}';
+        errorBox.textContent = `Invalid JWT format: ${err instanceof Error ? err.message : 'Unable to decode token.'}`;
+        errorBox.classList.remove('hidden');
+      }
+    }
+
+    input.addEventListener('input', parseToken);
+
+    sampleBtn?.addEventListener('click', () => {
+      input.value = SAMPLE_JWT;
+      parseToken();
+    });
+
+    clearBtn?.addEventListener('click', () => {
+      input.value = '';
+      parseToken();
+    });
+
+    document.querySelectorAll('.copy-btn').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const targetId = (btn as HTMLElement).dataset.copy;
+        const target = targetId ? document.getElementById(targetId) : null;
+        if (!target) return;
+        await navigator.clipboard.writeText(target.textContent || '');
+        const original = btn.textContent;
+        btn.textContent = 'Copied!';
+        setTimeout(() => (btn.textContent = original), 1500);
+      });
+    });
+  </script>
+</ToolLayout>

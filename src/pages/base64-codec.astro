@@ -1,0 +1,152 @@
+﻿---
+import ToolLayout from '../layouts/ToolLayout.astro';
+---
+
+<ToolLayout
+  title="Base64 & URL Encoder/Decoder — UTF-8 Client-Side | Toxicdev.xyz"
+  description="Encode and decode UTF-8 strings, Base64, Base64URL, and URL query parameters natively in your browser with zero server uploads."
+  toolName="Base64 / URL"
+>
+  <div class="space-y-6">
+    <div>
+      <h1 class="text-2xl font-bold text-zinc-100 sm:text-3xl">Base64 & URL Encoder/Decoder</h1>
+      <p class="mt-1 text-sm text-zinc-400">
+        Full UTF-8 safe encoding and decoding for Base64, URL-safe Base64, and URI components.
+      </p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <select id="codec-mode" class="rounded-md border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs text-zinc-100 focus:border-emerald-500 focus:outline-none">
+        <option value="b64-encode">Base64 Encode</option>
+        <option value="b64-decode">Base64 Decode</option>
+        <option value="url-encode">URL Component Encode</option>
+        <option value="url-decode">URL Component Decode</option>
+      </select>
+      <button id="btn-sample" type="button" class="rounded-md border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs text-zinc-200 hover:bg-zinc-700 cursor-pointer">
+        Load Sample
+      </button>
+      <button id="btn-swap" type="button" class="rounded-md border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-xs text-zinc-400 hover:text-zinc-200 cursor-pointer">
+        Swap Input/Output
+      </button>
+    </div>
+
+    <div id="codec-error" class="hidden rounded-lg border border-red-500/30 bg-red-950/30 px-4 py-3 text-xs text-red-300 font-mono"></div>
+
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div class="space-y-2">
+        <label for="codec-in" class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Input</label>
+        <textarea
+          id="codec-in"
+          rows="10"
+          spellcheck="false"
+          placeholder="Type or paste text to encode/decode..."
+          class="w-full rounded-xl border border-zinc-800 bg-zinc-900 p-3.5 font-mono text-xs text-zinc-100 placeholder-zinc-600 focus:border-emerald-500 focus:outline-none"
+        ></textarea>
+      </div>
+
+      <div class="space-y-2">
+        <div class="flex items-center justify-between">
+          <label for="codec-out" class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Output</label>
+          <button id="btn-copy" type="button" class="rounded border border-zinc-700 bg-zinc-800 px-2 py-0.5 text-[11px] text-zinc-300 hover:bg-zinc-700 cursor-pointer">
+            Copy Output
+          </button>
+        </div>
+        <textarea
+          id="codec-out"
+          rows="10"
+          readonly
+          spellcheck="false"
+          class="w-full rounded-xl border border-zinc-800 bg-zinc-900/60 p-3.5 font-mono text-xs text-emerald-300 focus:outline-none"
+        ></textarea>
+      </div>
+    </div>
+
+    <section class="mt-10 border-t border-zinc-800/80 pt-8 space-y-4 text-sm leading-relaxed text-zinc-400">
+      <h2 class="text-lg font-semibold text-zinc-200">UTF-8 Safe Base64 and URL Encoding</h2>
+      <p>
+        Base64 converts binary or multi-byte text data into a 64-character ASCII subset so payloads can travel safely inside JSON bodies, HTTP Authorization headers, and configuration files without character corruption.
+      </p>
+      <p>
+        Legacy browser snippets using <code class="text-zinc-300">btoa()</code> and <code class="text-zinc-300">atob()</code> crash with a <code class="text-zinc-300">Character Out Of Range</code> error whenever inputs include emojis, accented letters, or non-Latin Unicode characters. This tool uses the modern <code class="text-zinc-300">TextEncoder</code> and <code class="text-zinc-300">TextDecoder</code> Web APIs to handle full UTF-8 byte streams cleanly.
+      </p>
+      <p>
+        You can also switch to URL Component mode to percent-encode query parameters and redirect URIs using <code class="text-zinc-300">encodeURIComponent</code> locally without exposing API keys or callback URLs to external servers.
+      </p>
+    </section>
+  </div>
+
+  <script>
+    const modeSelect = document.getElementById('codec-mode') as HTMLSelectElement;
+    const inputEl = document.getElementById('codec-in') as HTMLTextAreaElement;
+    const outputEl = document.getElementById('codec-out') as HTMLTextAreaElement;
+    const errBox = document.getElementById('codec-error') as HTMLDivElement;
+
+    function utf8ToBase64(str: string): string {
+      const bytes = new TextEncoder().encode(str);
+      let bin = '';
+      bytes.forEach((b) => (bin += String.fromCharCode(b)));
+      return btoa(bin);
+    }
+
+    function base64ToUtf8(b64: string): string {
+      const normalized = b64.replace(/-/g, '+').replace(/_/g, '/');
+      const bin = atob(normalized);
+      const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+      return new TextDecoder().decode(bytes);
+    }
+
+    function convert() {
+      const val = inputEl.value;
+      errBox.classList.add('hidden');
+      if (!val) {
+        outputEl.value = '';
+        return;
+      }
+      try {
+        switch (modeSelect.value) {
+          case 'b64-encode':
+            outputEl.value = utf8ToBase64(val);
+            break;
+          case 'b64-decode':
+            outputEl.value = base64ToUtf8(val.trim());
+            break;
+          case 'url-encode':
+            outputEl.value = encodeURIComponent(val);
+            break;
+          case 'url-decode':
+            outputEl.value = decodeURIComponent(val);
+            break;
+        }
+      } catch (e) {
+        outputEl.value = '';
+        errBox.textContent = `Codec Error: ${e instanceof Error ? e.message : 'Malformed input string'}`;
+        errBox.classList.remove('hidden');
+      }
+    }
+
+    inputEl.addEventListener('input', convert);
+    modeSelect.addEventListener('change', convert);
+
+    document.getElementById('btn-sample')?.addEventListener('click', () => {
+      modeSelect.value = 'b64-encode';
+      inputEl.value = 'toxicdev.xyz — 100% client-side 🚀';
+      convert();
+    });
+
+    document.getElementById('btn-swap')?.addEventListener('click', () => {
+      inputEl.value = outputEl.value;
+      if (modeSelect.value === 'b64-encode') modeSelect.value = 'b64-decode';
+      else if (modeSelect.value === 'b64-decode') modeSelect.value = 'b64-encode';
+      else if (modeSelect.value === 'url-encode') modeSelect.value = 'url-decode';
+      else modeSelect.value = 'url-encode';
+      convert();
+    });
+
+    document.getElementById('btn-copy')?.addEventListener('click', async (e) => {
+      const btn = e.currentTarget as HTMLButtonElement;
+      await navigator.clipboard.writeText(outputEl.value);
+      btn.textContent = 'Copied!';
+      setTimeout(() => (btn.textContent = 'Copy Output'), 1500);
+    });
+  </script>
+</ToolLayout>
