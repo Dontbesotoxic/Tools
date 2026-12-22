@@ -7,6 +7,7 @@ interface Props {
   description: string;
   toolName?: string;
   showPrivacyBadge?: boolean;
+  msValidate?: boolean;
 }
 
 const {
@@ -14,6 +15,7 @@ const {
   description,
   toolName,
   showPrivacyBadge = true,
+  msValidate = false,
 } = Astro.props;
 
 const canonicalURL = new URL(Astro.url.pathname, Astro.site ?? 'https://toxicdev.xyz');
@@ -31,6 +33,9 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site ?? 'https://toxicdev
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonicalURL} />
     <meta property="og:type" content="website" />
+    {msValidate && (
+      <meta name="msvalidate.01" content="7970DDE1F2B96F19758C6337E03F06BE" />
+    )}
   </head>
   <body class="min-h-screen bg-zinc-950 text-zinc-100 antialiased selection:bg-emerald-500/30 selection:text-emerald-200 flex flex-col">
     <header class="sticky top-0 z-40 border-b border-zinc-800/80 bg-zinc-950/90 backdrop-blur">
