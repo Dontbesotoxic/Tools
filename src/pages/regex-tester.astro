@@ -1,0 +1,48 @@
+---
+import ToolLayout from '../layouts/ToolLayout.astro';
+---
+<ToolLayout title="Regex Lab" description="Local JS pattern checker" toolName="Regex">
+  <div class="space-y-4">
+    <h1 class="text-2xl font-bold text-zinc-100">Regex Lab</h1>
+    <div class="flex flex-wrap gap-2">
+      <input id="r-pat" type="text" value="([a-z0-9._-]+)@([a-z0-9.-]+\.[a-z]{2,})" class="flex-1 rounded border border-zinc-800 bg-zinc-900 p-2 font-mono text-xs text-emerald-300" />
+      <input id="r-flg" type="text" value="gi" class="w-16 rounded border border-zinc-800 bg-zinc-900 p-2 font-mono text-xs text-sky-300" />
+      <button id="r-cp" type="button" class="rounded bg-zinc-800 px-3 py-2 text-xs text-zinc-200">Copy</button>
+    </div>
+    <div id="r-err" class="hidden rounded bg-red-950/40 p-2 font-mono text-xs text-red-300"></div>
+    <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <textarea id="r-txt" rows="7" class="rounded-xl border border-zinc-800 bg-zinc-900 p-3 font-mono text-xs text-zinc-100">ops@toxicdev.xyz</textarea>
+      <pre id="r-out" class="overflow-x-auto rounded-xl border border-zinc-800 bg-zinc-900/60 p-3 font-mono text-xs text-emerald-300">[]</pre>
+    </div>
+  </div>
+    <section class='mt-10 border-t border-zinc-800/80 pt-8 space-y-4 text-sm leading-relaxed text-zinc-400'>
+    <h2 class='text-lg font-semibold text-zinc-200'>Testing JavaScript Regular Expressions Locally</h2>
+    <p>Regular expressions pack complex string-matching rules into a few characters, which makes subtle bugs in escaping, greedy quantifiers, or flag combinations easy to overlook until production traffic hits them.</p>
+    <p>Evaluating patterns directly inside your browser ECMAScript engine matches runtime behavior across Cloudflare Workers, Node.js, and front-end TypeScript. Toggle flags such as g for global search, i for case-insensitive matching, m for multiline anchors, and s so dots match newlines while inspecting exact offsets and numbered capture groups.</p>
+    <p>Server logs and webhook payloads often contain email addresses, session identifiers, and internal hostnames that should not be pasted into remote web forms. Every match executes inside your browser tab with zero server logging.</p>
+  </section>
+<script>
+    const pat = document.getElementById('r-pat') as HTMLInputElement;
+    const flg = document.getElementById('r-flg') as HTMLInputElement;
+    const txt = document.getElementById('r-txt') as HTMLTextAreaElement;
+    const out = document.getElementById('r-out') as HTMLPreElement;
+    const err = document.getElementById('r-err') as HTMLDivElement;
+    const run = () => {
+      err.classList.add('hidden');
+      if (!pat.value) { out.textContent = '[]'; return; }
+      try {
+        const f = flg.value.trim();
+        const re = new RegExp(pat.value, f);
+        const hit = f.includes('g') ? Array.from(txt.value.matchAll(re)) : (txt.value.match(re) ? [txt.value.match(re)!] : []);
+        out.textContent = JSON.stringify(hit.map((m) => ({ match: m[0], at: m.index ?? 0, groups: m.slice(1) })), null, 2);
+      } catch (e) {
+        out.textContent = '[]';
+        err.textContent = e instanceof Error ? e.message : 'Invalid pattern';
+        err.classList.remove('hidden');
+      }
+    };
+    [pat, flg, txt].forEach((el) => el.addEventListener('input', run));
+    document.getElementById('r-cp')?.addEventListener('click', () => navigator.clipboard.writeText(out.textContent || ''));
+    run();
+  </script>
+</ToolLayout>

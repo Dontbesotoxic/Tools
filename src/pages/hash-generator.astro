@@ -1,0 +1,437 @@
+---
+import ToolLayout from '../layouts/ToolLayout.astro';
+---
+<ToolLayout
+  title="SHA Checksum Generator | Toxicdev.xyz"
+  description="Generate SHA-1, SHA-256, SHA-384, and SHA-512 checksums locally in your browser."
+  toolName="SHA"
+>
+  <div class="space-y-5">
+    <h1 class="text-2xl font-bold text-zinc-100">SHA Checksum Generator</h1>
+
+    <div class="flex gap-2 border-b border-zinc-800" role="tablist" aria-label="Hash input type">
+      <button
+        id="h-tab-text"
+        type="button"
+        role="tab"
+        aria-selected="true"
+        aria-controls="h-text-panel"
+        data-h-mode="text"
+        class="border-b-2 border-emerald-400 px-3 py-2 text-xs font-medium text-emerald-300"
+      >
+        Text
+      </button>
+      <button
+        id="h-tab-file"
+        type="button"
+        role="tab"
+        aria-selected="false"
+        aria-controls="h-file-panel"
+        data-h-mode="file"
+        class="border-b-2 border-transparent px-3 py-2 text-xs text-zinc-400 hover:text-zinc-200"
+      >
+        File
+      </button>
+    </div>
+
+    <div id="h-text-panel" role="tabpanel" aria-labelledby="h-tab-text" class="space-y-2">
+      <label for="h-in" class="block text-xs text-zinc-400">Text to hash</label>
+      <textarea
+        id="h-in"
+        rows="5"
+        class="w-full rounded-xl border border-zinc-800 bg-zinc-900 p-3 font-mono text-xs text-zinc-100"
+      >toxicdev.xyz</textarea>
+      <p class="text-[11px] text-zinc-500">Bulk mode hashes one item per non-empty line.</p>
+    </div>
+
+    <div id="h-file-panel" role="tabpanel" aria-labelledby="h-tab-file" class="hidden space-y-2">
+      <label for="h-file" class="block text-xs text-zinc-400">File to hash</label>
+      <input
+        id="h-file"
+        type="file"
+        class="block w-full rounded-xl border border-zinc-800 bg-zinc-900 p-3 text-xs text-zinc-300 file:mr-3 file:rounded file:border-0 file:bg-zinc-800 file:px-3 file:py-1.5 file:text-xs file:text-zinc-200"
+      />
+      <p class="text-[11px] text-zinc-500">Files are read locally and never uploaded.</p>
+    </div>
+
+    <fieldset class="space-y-2">
+      <legend class="text-xs text-zinc-400">Algorithms</legend>
+      <div class="flex flex-wrap gap-3 text-xs text-zinc-300">
+        <label class="flex items-center gap-1.5"><input name="h-alg" type="checkbox" value="SHA-1" /> SHA-1</label>
+        <label class="flex items-center gap-1.5"><input name="h-alg" type="checkbox" value="SHA-256" checked /> SHA-256</label>
+        <label class="flex items-center gap-1.5"><input name="h-alg" type="checkbox" value="SHA-384" checked /> SHA-384</label>
+        <label class="flex items-center gap-1.5"><input name="h-alg" type="checkbox" value="SHA-512" checked /> SHA-512</label>
+      </div>
+    </fieldset>
+
+    <div class="flex flex-wrap items-end gap-3">
+      <label class="flex items-center gap-2 text-xs text-zinc-400">
+        <input id="h-uppercase" type="checkbox" />
+        Uppercase
+      </label>
+      <label class="space-y-1 text-xs text-zinc-400">
+        <span class="block">Byte separator</span>
+        <select id="h-separator" class="rounded bg-zinc-800 px-3 py-1.5 text-zinc-100">
+          <option value="none">None</option>
+          <option value="space">Spaces</option>
+          <option value="colon">Colons</option>
+        </select>
+      </label>
+      <label class="space-y-1 text-xs text-zinc-400">
+        <span class="block">Output</span>
+        <select id="h-output" class="rounded bg-zinc-800 px-3 py-1.5 text-zinc-100">
+          <option value="lines">Readable lines</option>
+          <option value="csv">CSV</option>
+          <option value="json">JSON</option>
+        </select>
+      </label>
+      <label class="flex items-center gap-2 text-xs text-zinc-400">
+        <input id="h-bulk" type="checkbox" />
+        Bulk mode
+      </label>
+    </div>
+
+    <div class="grid gap-3 sm:grid-cols-[1fr_auto]">
+      <label class="space-y-1 text-xs text-zinc-400">
+        <span class="block">Expected checksum (optional)</span>
+        <input
+          id="h-expected"
+          type="text"
+          placeholder="sha256=... or a raw hex digest"
+          class="w-full rounded border border-zinc-800 bg-zinc-900 px-3 py-2 font-mono text-xs text-sky-300"
+        />
+      </label>
+      <button
+        id="h-run"
+        type="button"
+        class="self-end rounded bg-emerald-500 px-4 py-2 text-xs font-semibold text-zinc-950 hover:bg-emerald-400"
+      >
+        Hash text
+      </button>
+    </div>
+
+    <div id="h-progress-panel" class="hidden space-y-2">
+      <div class="flex items-center justify-between gap-3 text-xs text-zinc-400">
+        <span id="h-progress-label">Reading file...</span>
+        <button id="h-cancel" type="button" class="rounded border border-zinc-700 px-2 py-1 text-zinc-300 hover:border-red-500 hover:text-red-300">
+          Cancel
+        </button>
+      </div>
+      <progress id="h-progress" max="100" value="0" class="h-2 w-full accent-emerald-400"></progress>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <button id="h-cp" type="button" class="rounded bg-zinc-800 px-3 py-1.5 text-xs text-zinc-200 hover:bg-zinc-700">
+        Copy output
+      </button>
+      <button id="h-clear" type="button" class="rounded px-3 py-1.5 text-xs text-zinc-500 hover:text-zinc-200">
+        Clear
+      </button>
+    </div>
+
+    <pre
+      id="h-out"
+      aria-label="SHA digest output"
+      aria-live="polite"
+      class="min-h-20 break-all whitespace-pre-wrap rounded-xl border border-zinc-800 bg-zinc-900/60 p-3 font-mono text-xs text-emerald-300"
+    ></pre>
+    <p id="h-status" role="status" aria-live="polite" class="min-h-4 text-xs text-zinc-400"></p>
+  </div>
+
+  <section class="mt-10 border-t border-zinc-800/80 pt-8 space-y-4 text-sm leading-relaxed text-zinc-400">
+    <h2 class="text-lg font-semibold text-zinc-200">How Browser-Based SHA Checksums Work</h2>
+    <p>A cryptographic hash function converts arbitrary UTF-8 text or file bytes into a fixed-length hexadecimal digest. Changing even a single character or trailing newline alters the resulting output completely, making SHA-256 and SHA-512 reliable for webhook signatures, cache keys, and integrity checks.</p>
+    <p>Hashing is strictly one-way rather than reversible encryption. Fast SHA digests are built for speed and data verification, so never use them alone to store user passwords; choose salted memory-hard algorithms such as Argon2 or scrypt for credentials. SHA-1 remains available here solely for inspecting legacy checksums and Git references.</p>
+    <p>All digests are calculated directly on your device through a browser-based hash implementation, keeping API secrets and private payloads off external servers.</p>
+  </section>
+
+  <script>
+    import { sha1 } from '@noble/hashes/legacy.js';
+    import { sha256, sha384, sha512 } from '@noble/hashes/sha2.js';
+
+    type Algorithm = 'SHA-1' | 'SHA-256' | 'SHA-384' | 'SHA-512';
+    type HashInstance = {
+      update(data: Uint8Array): HashInstance;
+      digest(): Uint8Array;
+    };
+    type DigestMap = Map<Algorithm, string>;
+    type ResultItem = { label: string; digests: DigestMap };
+
+    const algorithms: Algorithm[] = ['SHA-1', 'SHA-256', 'SHA-384', 'SHA-512'];
+    const encoder = new TextEncoder();
+    const input = document.getElementById('h-in') as HTMLTextAreaElement;
+    const fileInput = document.getElementById('h-file') as HTMLInputElement;
+    const expected = document.getElementById('h-expected') as HTMLInputElement;
+    const output = document.getElementById('h-out') as HTMLPreElement;
+    const status = document.getElementById('h-status') as HTMLParagraphElement;
+    const runButton = document.getElementById('h-run') as HTMLButtonElement;
+    const copyButton = document.getElementById('h-cp') as HTMLButtonElement;
+    const clearButton = document.getElementById('h-clear') as HTMLButtonElement;
+    const bulkCheckbox = document.getElementById('h-bulk') as HTMLInputElement;
+    const uppercaseCheckbox = document.getElementById('h-uppercase') as HTMLInputElement;
+    const separatorSelect = document.getElementById('h-separator') as HTMLSelectElement;
+    const outputSelect = document.getElementById('h-output') as HTMLSelectElement;
+    const progressPanel = document.getElementById('h-progress-panel') as HTMLDivElement;
+    const progress = document.getElementById('h-progress') as HTMLProgressElement;
+    const progressLabel = document.getElementById('h-progress-label') as HTMLSpanElement;
+    const cancelButton = document.getElementById('h-cancel') as HTMLButtonElement;
+    const textPanel = document.getElementById('h-text-panel') as HTMLDivElement;
+    const filePanel = document.getElementById('h-file-panel') as HTMLDivElement;
+    const tabs = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-h-mode]'));
+    const algorithmInputs = Array.from(document.querySelectorAll<HTMLInputElement>('input[name="h-alg"]'));
+    let mode: 'text' | 'file' = 'text';
+    let operationToken = { cancelled: false };
+    let latestResults: ResultItem[] = [];
+
+    function selectedAlgorithms(): Algorithm[] {
+      return algorithmInputs
+        .filter((item) => item.checked)
+        .map((item) => item.value as Algorithm);
+    }
+
+    function createHasher(algorithm: Algorithm): HashInstance {
+      switch (algorithm) {
+        case 'SHA-1':
+          return sha1.create();
+        case 'SHA-256':
+          return sha256.create();
+        case 'SHA-384':
+          return sha384.create();
+        case 'SHA-512':
+          return sha512.create();
+      }
+    }
+
+    function bytesToHex(bytes: Uint8Array): string {
+      return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+    }
+
+    function hashText(text: string, selected: Algorithm[]): DigestMap {
+      const bytes = encoder.encode(text);
+      const digests: DigestMap = new Map();
+      selected.forEach((algorithm) => {
+        const instance = createHasher(algorithm);
+        instance.update(bytes);
+        digests.set(algorithm, bytesToHex(instance.digest()));
+      });
+      return digests;
+    }
+
+    async function hashFile(file: File, selected: Algorithm[], token: { cancelled: boolean }): Promise<DigestMap> {
+      const instances = new Map<Algorithm, HashInstance>();
+      selected.forEach((algorithm) => instances.set(algorithm, createHasher(algorithm)));
+
+      const chunkSize = 64 * 1024;
+      let offset = 0;
+      progressPanel.classList.remove('hidden');
+      progress.value = 0;
+      progressLabel.textContent = `Reading ${file.name}...`;
+
+      while (offset < file.size) {
+        if (token.cancelled) throw new DOMException('Hash cancelled.', 'AbortError');
+        const chunk = file.slice(offset, Math.min(file.size, offset + chunkSize));
+        const bytes = new Uint8Array(await chunk.arrayBuffer());
+        instances.forEach((instance) => instance.update(bytes));
+        offset += bytes.byteLength;
+        progress.value = file.size ? (offset / file.size) * 100 : 100;
+        progressLabel.textContent = `${file.name}: ${Math.round(progress.value)}%`;
+        await new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+      }
+
+      const digests: DigestMap = new Map();
+      instances.forEach((instance, algorithm) => digests.set(algorithm, bytesToHex(instance.digest())));
+      return digests;
+    }
+
+    function formatHex(hex: string): string {
+      let formatted = uppercaseCheckbox.checked ? hex.toUpperCase() : hex;
+      const separator = separatorSelect.value;
+      if (separator === 'space') formatted = formatted.match(/.{2}/g)?.join(' ') ?? formatted;
+      if (separator === 'colon') formatted = formatted.match(/.{2}/g)?.join(':') ?? formatted;
+      return formatted;
+    }
+
+    function csvCell(value: string): string {
+      return `"${value.replace(/"/g, '""')}"`;
+    }
+
+    function renderResults(results: ResultItem[]): string {
+      const format = outputSelect.value;
+      if (format === 'json') {
+        return JSON.stringify(results.map((item) => ({
+          label: item.label,
+          digests: Array.from(item.digests, ([algorithm, digest]) => ({
+            algorithm,
+            digest: formatHex(digest),
+          })),
+        })), null, 2);
+      }
+
+      if (format === 'csv') {
+        const rows = ['label,algorithm,digest'];
+        results.forEach((item) => {
+          item.digests.forEach((digest, algorithm) => {
+            rows.push([csvCell(item.label), csvCell(algorithm), csvCell(formatHex(digest))].join(','));
+          });
+        });
+        return rows.join('\n');
+      }
+
+      return results.map((item) => {
+        const lines = Array.from(item.digests, ([algorithm, digest]) => `${algorithm}: ${formatHex(digest)}`);
+        return results.length === 1 ? lines.join('\n') : `${item.label}\n${lines.join('\n')}`;
+      }).join('\n\n');
+    }
+
+    function verify(results: ResultItem[]): void {
+      const raw = expected.value.trim();
+      if (!raw) {
+        status.textContent = '';
+        return;
+      }
+
+      const normalized = raw.toLowerCase().replace(/^sha(?:1|256|384|512)=/, '');
+      if (!/^[0-9a-f]+$/.test(normalized) || ![40, 64, 96, 128].includes(normalized.length)) {
+        status.textContent = 'Invalid checksum: enter a hexadecimal SHA digest.';
+        status.className = 'min-h-4 text-xs text-red-400';
+        return;
+      }
+
+      const matches: string[] = [];
+      results.forEach((item) => {
+        item.digests.forEach((digest, algorithm) => {
+          if (digest.toLowerCase() === normalized) matches.push(algorithm);
+        });
+      });
+
+      if (matches.length) {
+        status.textContent = `MATCH: ${Array.from(new Set(matches)).join(', ')}`;
+        status.className = 'min-h-4 text-xs text-emerald-400';
+      } else {
+        status.textContent = 'MISMATCH: Check the input, algorithm, or checksum.';
+        status.className = 'min-h-4 text-xs text-red-400';
+      }
+    }
+
+    async function run(): Promise<void> {
+      const selected = selectedAlgorithms();
+      if (!selected.length) {
+        status.textContent = 'Select at least one SHA algorithm.';
+        status.className = 'min-h-4 text-xs text-red-400';
+        output.textContent = '';
+        return;
+      }
+
+      operationToken.cancelled = true;
+      const token = { cancelled: false };
+      operationToken = token;
+      status.textContent = '';
+      status.className = 'min-h-4 text-xs text-zinc-400';
+      cancelButton.disabled = false;
+      runButton.disabled = true;
+
+      try {
+        let results: ResultItem[] = [];
+        if (mode === 'text') {
+          const items = bulkCheckbox.checked
+            ? input.value.split(/\r?\n/).filter((line) => line.length > 0)
+            : [input.value];
+          results = items.map((text, index) => ({
+            label: bulkCheckbox.checked ? `Line ${index + 1}` : 'Text',
+            digests: hashText(text, selected),
+          }));
+        } else {
+          const files = Array.from(fileInput.files ?? []);
+          if (!files.length) {
+            status.textContent = 'Choose a file to hash.';
+            status.className = 'min-h-4 text-xs text-red-400';
+            return;
+          }
+          const chosen = bulkCheckbox.checked ? files : files.slice(0, 1);
+          for (const file of chosen) {
+            if (token.cancelled) throw new DOMException('Hash cancelled.', 'AbortError');
+            results.push({ label: file.name, digests: await hashFile(file, selected, token) });
+          }
+        }
+
+        output.textContent = renderResults(results);
+        latestResults = results;
+        verify(results);
+      } catch (error) {
+        if (error instanceof DOMException && error.name === 'AbortError') {
+          status.textContent = 'Hash cancelled.';
+          status.className = 'min-h-4 text-xs text-zinc-400';
+        } else {
+          status.textContent = error instanceof Error ? error.message : 'Unable to calculate this checksum.';
+          status.className = 'min-h-4 text-xs text-red-400';
+        }
+      } finally {
+        runButton.disabled = false;
+        cancelButton.disabled = true;
+        progressPanel.classList.add('hidden');
+      }
+    }
+
+    function setMode(nextMode: 'text' | 'file'): void {
+      mode = nextMode;
+      textPanel.classList.toggle('hidden', nextMode !== 'text');
+      filePanel.classList.toggle('hidden', nextMode !== 'file');
+      tabs.forEach((tab) => {
+        const active = tab.dataset.hMode === nextMode;
+        tab.setAttribute('aria-selected', active ? 'true' : 'false');
+        tab.className = active
+          ? 'border-b-2 border-emerald-400 px-3 py-2 text-xs font-medium text-emerald-300'
+          : 'border-b-2 border-transparent px-3 py-2 text-xs text-zinc-400 hover:text-zinc-200';
+      });
+      runButton.textContent = nextMode === 'text' ? 'Hash text' : 'Hash file';
+      output.textContent = '';
+      latestResults = [];
+      status.textContent = '';
+    }
+
+    tabs.forEach((tab) => tab.addEventListener('click', () => setMode(tab.dataset.hMode as 'text' | 'file')));
+    input.addEventListener('input', () => void run());
+    fileInput.addEventListener('change', () => void run());
+    algorithmInputs.forEach((item) => item.addEventListener('change', () => void run()));
+    [uppercaseCheckbox, separatorSelect, outputSelect].forEach((item) => {
+      item.addEventListener('change', () => void run());
+    });
+    expected.addEventListener('input', () => {
+      if (latestResults.length) verify(latestResults);
+    });
+    runButton.addEventListener('click', () => void run());
+    copyButton.addEventListener('click', async () => {
+      if (!output.textContent) {
+        status.textContent = 'Nothing to copy.';
+        status.className = 'min-h-4 text-xs text-zinc-400';
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(output.textContent);
+        status.textContent = 'Output copied.';
+        status.className = 'min-h-4 text-xs text-emerald-400';
+      } catch (error) {
+        status.textContent = error instanceof Error ? error.message : 'Unable to copy the output.';
+        status.className = 'min-h-4 text-xs text-red-400';
+      }
+    });
+    clearButton.addEventListener('click', () => {
+      input.value = '';
+      fileInput.value = '';
+      expected.value = '';
+      output.textContent = '';
+      latestResults = [];
+      status.textContent = '';
+    });
+    cancelButton.addEventListener('click', () => {
+      operationToken.cancelled = true;
+      cancelButton.disabled = true;
+    });
+    bulkCheckbox.addEventListener('change', () => {
+      fileInput.multiple = bulkCheckbox.checked;
+      void run();
+    });
+
+    void run();
+  </script>
+</ToolLayout>

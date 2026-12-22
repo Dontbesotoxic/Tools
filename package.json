@@ -13,6 +13,7 @@
   },
   "dependencies": {
     "@astrojs/sitemap": "^3.7.8",
+    "@noble/hashes": "^2.5.1",
     "@tailwindcss/vite": "^4.3.5",
     "@types/diff": "^7.0.2",
     "@types/js-yaml": "^4.0.9",

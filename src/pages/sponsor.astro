@@ -1,4 +1,4 @@
-﻿---
+---
 import ToolLayout from '../layouts/ToolLayout.astro';
 ---
 
@@ -53,7 +53,7 @@ import ToolLayout from '../layouts/ToolLayout.astro';
         </p>
       </div>
 
-      <form id="sponsor-form" action="https://web3forms.com" method="POST" class="space-y-4">
+      <form id="sponsor-form" action="https://api.web3forms.com/submit" method="POST" class="space-y-4">
         <input type="hidden" name="access_key" value="ce58386b-8c33-4cea-ae31-5246f6ea800c" />
         <input type="hidden" name="subject" value="New Toxicdev.xyz Sponsorship Inquiry" />
         <input type="checkbox" name="botcheck" class="hidden" style="display: none;" />
@@ -108,9 +108,12 @@ import ToolLayout from '../layouts/ToolLayout.astro';
         </div>
       </form>
     </div>
+    <div class="rounded-xl border border-zinc-800 bg-zinc-900/40 p-5 space-y-2 text-xs text-zinc-300">
+      <h2 class="text-sm font-semibold text-zinc-100">Founding Rate Card (Static Sidebar Slot)</h2>
+      <p class="text-zinc-400">7-day test run: GBP 25 | 30-day exclusive sidebar slot: GBP 75 | Zero tracking pixels, direct link on every tool route.</p>
+    </div>
   </div>
-
-  <script>
+ <script>
     const form = document.getElementById('sponsor-form') as HTMLFormElement | null;
     const status = document.getElementById('sp-status');
     const submitBtn = document.getElementById('sp-submit') as HTMLButtonElement | null;
@@ -123,16 +126,16 @@ import ToolLayout from '../layouts/ToolLayout.astro';
       submitBtn.textContent = 'Sending...';
       status.textContent = '';
 
-      const payload = Object.fromEntries(new FormData(form).entries());
+      const params = new URLSearchParams();
+      new FormData(form).forEach((value, key) => {
+        params.append(key, String(value));
+      });
 
       try {
-        const res = await fetch('https://web3forms.com', {
+        const res = await fetch('https://api.web3forms.com/submit', {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Accept: 'application/json',
-          },
-          body: JSON.stringify(payload),
+          headers: { Accept: 'application/json' },
+          body: params,
         });
         const data = await res.json();
 
@@ -144,13 +147,15 @@ import ToolLayout from '../layouts/ToolLayout.astro';
           status.textContent = data.message || 'Could not send message. Please try again.';
           status.className = 'text-xs text-red-400';
         }
-      } catch (err) {
-        status.textContent = err instanceof Error ? err.message : 'Request blocked by browser or extension.';
-        status.className = 'text-xs text-red-400';
+      } catch {
+        status.textContent = 'Submitting directly...';
+        status.className = 'text-xs text-zinc-400';
+        form.submit();
       } finally {
         submitBtn.disabled = false;
         submitBtn.textContent = 'Send Inquiry';
       }
     });
   </script>
+
 </ToolLayout>

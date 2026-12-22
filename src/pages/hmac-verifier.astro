@@ -1,0 +1,47 @@
+---
+import ToolLayout from '../layouts/ToolLayout.astro';
+---
+<ToolLayout title="HMAC-SHA256 Webhook Verifier | Toxicdev.xyz" description="Verify webhook HMAC-SHA256 and HMAC-SHA512 signatures locally with Web Crypto." toolName="HMAC">
+  <div class="space-y-4">
+    <h1 class="text-2xl font-bold text-zinc-100">HMAC Webhook Signature Verifier</h1>
+    <div class="flex flex-wrap items-center gap-2 text-xs">
+      <select id="hm-alg" class="rounded bg-zinc-800 px-3 py-1.5 text-zinc-100">
+        <option value="SHA-256">HMAC-SHA256</option>
+        <option value="SHA-512">HMAC-SHA512</option>
+      </select>
+      <input id="hm-sec" type="text" value="whsec_demo_secret" placeholder="Signing secret" class="flex-1 min-w-[180px] rounded border border-zinc-800 bg-zinc-900 px-3 py-1.5 font-mono text-zinc-100" />
+    </div>
+    <textarea id="hm-body" rows="5" placeholder="Raw request body" class="w-full rounded-xl border border-zinc-800 bg-zinc-900 p-3 font-mono text-xs text-zinc-100"></textarea>
+    <input id="hm-sig" type="text" placeholder="Optional expected hex signature to compare" class="w-full rounded border border-zinc-800 bg-zinc-900 px-3 py-2 font-mono text-xs text-sky-300" />
+    <pre id="hm-out" class="break-all whitespace-pre-wrap rounded-xl border border-zinc-800 bg-zinc-900/60 p-3 font-mono text-xs text-emerald-300"></pre>
+    <p id="hm-match" class="text-xs font-mono text-zinc-400"></p>
+    <section class="mt-10 border-t border-zinc-800/80 pt-8 space-y-4 text-sm leading-relaxed text-zinc-400">
+      <h2 class="text-lg font-semibold text-zinc-200">Why Verify Webhook HMAC Signatures Locally</h2>
+      <p>Payment processors and Git hosts sign raw webhook payloads using a shared secret key and HMAC-SHA256 or HMAC-SHA512. Even a single added space or re-ordered JSON key changes the digest completely.</p>
+      <p>Pasting live signing secrets into remote debugging websites risks exposing your webhook endpoint to forged events. This tool derives the HMAC key via Web Crypto SubtleCrypto inside your browser tab with zero server calls.</p>
+    </section>
+  </div>
+  <script>
+    const alg = document.getElementById('hm-alg') as HTMLSelectElement;
+    const sec = document.getElementById('hm-sec') as HTMLInputElement;
+    const body = document.getElementById('hm-body') as HTMLTextAreaElement;
+    const sig = document.getElementById('hm-sig') as HTMLInputElement;
+    const out = document.getElementById('hm-out') as HTMLPreElement;
+    const st = document.getElementById('hm-match') as HTMLParagraphElement;
+    body.value = JSON.stringify({ event: 'invoice.paid' });
+    const enc = new TextEncoder();
+    const run = async () => {
+      if (!sec.value) { out.textContent = ''; st.textContent = ''; return; }
+      const key = await crypto.subtle.importKey('raw', enc.encode(sec.value), { name: 'HMAC', hash: alg.value }, false, ['sign']);
+      const raw = await crypto.subtle.sign('HMAC', key, enc.encode(body.value));
+      const hex = Array.from(new Uint8Array(raw)).map((b) => b.toString(16).padStart(2, '0')).join('');
+      out.textContent = hex;
+      const exp = sig.value.trim().toLowerCase().replace(/^sha256=/, '');
+      if (!exp) { st.textContent = ''; return; }
+      st.textContent = exp === hex ? 'MATCH: Signature matches raw payload.' : 'MISMATCH: Check raw whitespace or secret.';
+      st.className = exp === hex ? 'text-xs font-mono text-emerald-400' : 'text-xs font-mono text-red-400';
+    };
+    [alg, sec, body, sig].forEach((el) => el.addEventListener('input', run));
+    run();
+  </script>
+</ToolLayout>

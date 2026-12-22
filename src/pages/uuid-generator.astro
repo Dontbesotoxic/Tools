@@ -1,0 +1,40 @@
+---
+import ToolLayout from '../layouts/ToolLayout.astro';
+---
+<ToolLayout title="UUID v4 Batch" description="Local random ID maker" toolName="UUID">
+  <div class="space-y-4">
+    <h1 class="text-2xl font-bold text-zinc-100">UUID v4 Batch</h1>
+    <div class="flex flex-wrap items-center gap-3 text-xs text-zinc-300">
+      <input id="u-n" type="number" min="1" max="100" value="5" class="w-20 rounded border border-zinc-800 bg-zinc-900 p-2 font-mono" />
+      <label><input id="u-up" type="checkbox" /> Upper</label>
+      <label><input id="u-nd" type="checkbox" /> Compact</label>
+      <button id="u-go" type="button" class="rounded bg-emerald-500 px-3 py-1.5 font-semibold text-zinc-950">New</button>
+      <button id="u-cp" type="button" class="rounded bg-zinc-800 px-3 py-1.5">Copy</button>
+    </div>
+    <textarea id="u-out" rows="8" readonly class="w-full rounded-xl border border-zinc-800 bg-zinc-900/60 p-3 font-mono text-xs text-emerald-300"></textarea>
+  </div>
+    <section class='mt-10 border-t border-zinc-800/80 pt-8 space-y-4 text-sm leading-relaxed text-zinc-400'>
+    <h2 class='text-lg font-semibold text-zinc-200'>How Client-Side UUID v4 Generation Works</h2>
+    <p>A version 4 Universally Unique Identifier (UUID) is a 128-bit value written as 32 hexadecimal characters separated into five hyphenated groups. Six bits mark the version and RFC variant, leaving 122 random bits for each generated ID.</p>
+    <p>Because 122 bits of randomness produces an astronomical keyspace, distributed services can mint primary keys, idempotency tokens, correlation IDs, and test fixture rows independently without coordinating through a central database sequence.</p>
+    <p>Older snippets often rely on Math.random(), which is predictable and unsuitable for security-sensitive identifiers. This tool calls your browser Web Crypto crypto.randomUUID() API locally, so generated batches stay on your machine with zero network requests.</p>
+  </section>
+<script>
+    const n = document.getElementById('u-n') as HTMLInputElement;
+    const up = document.getElementById('u-up') as HTMLInputElement;
+    const nd = document.getElementById('u-nd') as HTMLInputElement;
+    const out = document.getElementById('u-out') as HTMLTextAreaElement;
+    const gen = () => {
+      const q = Math.min(100, Math.max(1, Number(n.value) || 1));
+      out.value = Array.from({ length: q }, () => {
+        let id: string = crypto.randomUUID();
+        if (nd.checked) id = id.replace(/-/g, '');
+        return up.checked ? id.toUpperCase() : id;
+      }).join('\n');
+    };
+    [n, up, nd].forEach((el) => el.addEventListener('change', gen));
+    document.getElementById('u-go')?.addEventListener('click', gen);
+    document.getElementById('u-cp')?.addEventListener('click', () => navigator.clipboard.writeText(out.value));
+    gen();
+  </script>
+</ToolLayout>

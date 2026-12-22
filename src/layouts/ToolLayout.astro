@@ -1,4 +1,4 @@
-﻿---
+---
 import '../styles/global.css';
 import { TOOLS } from '../data/tools';
 
@@ -40,8 +40,8 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site ?? 'https://toxicdev
             <span class="inline-block h-2.5 w-2.5 rounded-full bg-emerald-400"></span>
             Toxicdev<span class="text-zinc-500">.xyz</span>
           </a>
-          <nav class="hidden md:flex items-center gap-4 text-sm text-zinc-400">
-            {TOOLS.slice(0, 4).map((t) => (
+          <nav class="hidden lg:flex items-center gap-3 text-xs text-zinc-400 whitespace-nowrap">
+            {TOOLS.map((t) => (
               <a
                 href={`/${t.slug}`}
                 class:list={[
@@ -173,14 +173,13 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site ?? 'https://toxicdev
         </ul>
       </div>
     </dialog>
-
     <script>
+      import { SPONSOR_CARDS } from '../data/sponsors';
       const dialog = document.getElementById('cmd-palette') as HTMLDialogElement | null;
       const openBtn = document.getElementById('open-cmd-palette');
       const closeBtn = document.getElementById('close-cmd-palette');
       const searchInput = document.getElementById('cmd-search') as HTMLInputElement | null;
       const items = Array.from(document.querySelectorAll('#cmd-results li')) as HTMLElement[];
-
       function openPalette() {
         if (!dialog || !searchInput) return;
         dialog.showModal();
@@ -188,33 +187,44 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site ?? 'https://toxicdev
         items.forEach((li) => (li.style.display = ''));
         searchInput.focus();
       }
-
       openBtn?.addEventListener('click', openPalette);
       closeBtn?.addEventListener('click', () => dialog?.close());
-
-      dialog?.addEventListener('click', (e) => {
-        if (e.target === dialog) dialog.close();
-      });
-
+      dialog?.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
       document.addEventListener('keydown', (e) => {
         if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
           e.preventDefault();
           dialog?.open ? dialog.close() : openPalette();
         }
       });
-
       searchInput?.addEventListener('input', () => {
         const q = searchInput.value.trim().toLowerCase();
-        items.forEach((li) => {
-          const hay = li.dataset.search || '';
-          li.style.display = hay.includes(q) ? '' : 'none';
-        });
+        items.forEach((li) => { li.style.display = (li.dataset.search || '').includes(q) ? '' : 'none'; });
       });
+      const slot = document.getElementById('ad-slot');
+      if (slot && SPONSOR_CARDS.length && !slot.querySelector('.ea-content')) {
+        const pick = SPONSOR_CARDS[Math.floor(Math.random() * SPONSOR_CARDS.length)];
+        slot.replaceChildren();
+        const tag = document.createElement('span');
+        tag.className = 'font-mono text-[10px] uppercase tracking-wider text-emerald-400';
+        tag.textContent = pick.badge;
+        const hd = document.createElement('p');
+        hd.className = 'font-medium text-zinc-200';
+        hd.textContent = pick.headline;
+        const body = document.createElement('p');
+        body.className = 'text-zinc-400 leading-relaxed';
+        body.textContent = pick.body;
+        const a = document.createElement('a');
+        a.href = pick.href;
+        a.textContent = pick.cta;
+        a.className = 'block rounded-lg border border-emerald-500/30 bg-emerald-950/30 px-3 py-1.5 text-center font-medium text-emerald-300';
+        if (pick.external) { a.target = '_blank'; a.rel = 'noopener noreferrer sponsored'; }
+        slot.append(tag, hd, body, a);
+      }
     </script>
-    <script src='https://ko-fi.com/toxicdev'></script>
-    <script>
-      kofiWidgetOverlay.draw('toxicdev', {
-        'type': 'floating-chat',
+    <script is:inline src="https://storage.ko-fi.com/cdn/scripts/overlay-widget.js"></script>
+    <script is:inline>
+      window.kofiWidgetOverlay?.draw('toxicdev', {
+        type: 'floating-chat',
         'floating-chat.donateButton.text': 'Buy a Beer',
         'floating-chat.donateButton.background-color': '#10b981',
         'floating-chat.donateButton.text-color': '#09090b'
@@ -222,7 +232,3 @@ const canonicalURL = new URL(Astro.url.pathname, Astro.site ?? 'https://toxicdev
     </script>
   </body>
 </html>
-
-
-
-
