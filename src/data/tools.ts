@@ -9,7 +9,7 @@ export interface ToolMeta {
 export const TOOLS: ToolMeta[] = [
   { slug: 'jwt-decoder', name: 'JWT Reader', shortName: 'JWT', description: 'Inspect token claims locally.', category: 'Security', keywords: ['jwt', 'auth'] },
   { slug: 'json-to-yaml', name: 'JSON YAML Swap', shortName: 'YAML', description: 'Convert JSON and YAML offline.', category: 'Data', keywords: ['json', 'yaml'] },
-  { slug: 'json-to-typescript', name: 'TS Interface Maker', shortName: 'JSON to TS', description: 'Infer TS types from JSON.', category: 'Data', keywords: ['ts', 'types'] },
+  { slug: 'json-to-typescript', name: 'TS Interface Maker', shortName: 'JSON to TS', description: 'Infer TS types from JSON.', category: 'Data', keywords: ['ts', 'types', 'typescript'] },
   { slug: 'cron-parser', name: 'Cron Explainer', shortName: 'Cron', description: 'Read cron expressions in English.', category: 'Text', keywords: ['cron', 'time'] },
   { slug: 'base64-codec', name: 'Base64 & URI Codec', shortName: 'Base64', description: 'Convert UTF-8 Base64 and URIs.', category: 'Security', keywords: ['base64', 'uri'] },
   { slug: 'text-diff', name: 'Line Diff Check', shortName: 'Diff', description: 'Compare two snippets locally.', category: 'Text', keywords: ['diff', 'patch'] },

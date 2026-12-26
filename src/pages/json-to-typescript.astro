@@ -11,50 +11,50 @@ import ToolLayout from '../layouts/ToolLayout.astro';
     <div>
       <h1 class="text-2xl font-bold text-zinc-100 sm:text-3xl">JSON to TypeScript Interface</h1>
       <p class="mt-1 text-sm text-zinc-400">
-        Paste an API response or JSON object to generate nested TypeScript interfaces automatically.
+        Paste JSON to generate TypeScript automatically. Set the root name for the top-level type or keep <code class="text-zinc-200">RootResponse</code>.
       </p>
     </div>
 
     <div class="flex flex-wrap items-center gap-3">
-      <div class="flex items-center gap-2">
-        <label for="root-name" class="text-xs text-zinc-400">Root Name:</label>
+      <div class="flex w-full min-w-0 items-center gap-2 sm:w-auto">
+        <label for="root-name" class="shrink-0 text-xs text-zinc-300">Root name</label>
         <input
           id="root-name"
           type="text"
           value="RootResponse"
-          class="rounded-md border border-zinc-800 bg-zinc-900 px-2.5 py-1 font-mono text-xs text-zinc-100 focus:border-emerald-500 focus:outline-none"
+          class="min-w-0 flex-1 rounded-md border border-zinc-700 bg-zinc-900 px-2.5 py-1.5 font-mono text-xs text-zinc-100 focus:border-emerald-500 focus:outline-none"
         />
       </div>
-      <button id="btn-sample" type="button" class="rounded-md border border-zinc-700 bg-zinc-800 px-3 py-1 text-xs text-zinc-200 hover:bg-zinc-700 cursor-pointer">
+      <button id="btn-sample" type="button" class="rounded-md border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs text-zinc-200 hover:bg-zinc-700 cursor-pointer">
         Load Sample
       </button>
-      <button id="btn-clear" type="button" class="rounded-md border border-zinc-800 bg-zinc-900 px-3 py-1 text-xs text-zinc-400 hover:text-zinc-200 cursor-pointer">
+      <button id="btn-clear" type="button" class="rounded-md border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-xs text-zinc-400 hover:text-zinc-200 cursor-pointer">
         Clear
       </button>
     </div>
 
-    <div id="ts-error" class="hidden rounded-lg border border-red-500/30 bg-red-950/30 px-4 py-3 text-xs text-red-300 font-mono"></div>
+    <div id="ts-error" role="alert" class="hidden wrap-anywhere rounded-lg border border-red-500/30 bg-red-950/30 px-4 py-3 text-xs text-red-300 font-mono"></div>
 
     <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-      <div class="space-y-2">
-        <span class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Raw JSON Input</span>
+      <div class="flex min-w-0 flex-col gap-2">
+        <label for="json-input" class="flex min-h-6 items-center text-xs font-semibold uppercase tracking-wider text-zinc-400">Raw JSON Input</label>
         <textarea
           id="json-input"
           rows="14"
           spellcheck="false"
           placeholder='{"id": 42, "user": {"name": "Grace", "active": true}}'
-          class="w-full rounded-xl border border-zinc-800 bg-zinc-900 p-3.5 font-mono text-xs text-zinc-100 placeholder-zinc-600 focus:border-emerald-500 focus:outline-none"
+          class="w-full flex-1 rounded-xl border border-zinc-800 bg-zinc-900 px-4 py-5 font-mono text-xs text-zinc-100 placeholder-zinc-500 focus:border-emerald-500 focus:outline-none"
         ></textarea>
       </div>
 
-      <div class="space-y-2">
-        <div class="flex items-center justify-between">
+      <div class="flex min-w-0 flex-col gap-2">
+        <div class="flex min-h-6 items-center justify-between">
           <span class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Generated TypeScript</span>
           <button id="btn-copy" type="button" class="rounded border border-zinc-700 bg-zinc-800 px-2 py-0.5 text-[11px] text-zinc-300 hover:bg-zinc-700 cursor-pointer">
             Copy Output
           </button>
         </div>
-        <pre id="ts-output" class="min-h-[290px] overflow-x-auto rounded-xl border border-zinc-800 bg-zinc-900/60 p-3.5 font-mono text-xs text-emerald-300"></pre>
+        <pre id="ts-output" class="min-h-[266px] flex-1 overflow-auto rounded-xl border border-zinc-800 bg-zinc-900/60 px-4 py-5 font-mono text-xs text-emerald-300"></pre>
       </div>
     </div>
 
