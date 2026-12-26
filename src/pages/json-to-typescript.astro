@@ -11,50 +11,50 @@ import ToolLayout from '../layouts/ToolLayout.astro';
     <div>
       <h1 class="text-2xl font-bold text-zinc-100 sm:text-3xl">JSON to TypeScript Interface</h1>
       <p class="mt-1 text-sm text-zinc-400">
-        Paste an API response or JSON object to generate nested TypeScript interfaces automatically.
+        Paste JSON to generate TypeScript automatically. Set the root name for the top-level type or keep <code class="text-zinc-200">RootResponse</code>.
       </p>
     </div>
 
     <div class="flex flex-wrap items-center gap-3">
-      <div class="flex items-center gap-2">
-        <label for="root-name" class="text-xs text-zinc-400">Root Name:</label>
+      <div class="flex w-full min-w-0 items-center gap-2 sm:w-auto">
+        <label for="root-name" class="shrink-0 text-xs text-zinc-300">Root name</label>
         <input
           id="root-name"
           type="text"
           value="RootResponse"
-          class="rounded-md border border-zinc-800 bg-zinc-900 px-2.5 py-1 font-mono text-xs text-zinc-100 focus:border-emerald-500 focus:outline-none"
+          class="min-w-0 flex-1 rounded-md border border-zinc-700 bg-zinc-900 px-2.5 py-1.5 font-mono text-xs text-zinc-100 focus:border-emerald-500 focus:outline-none"
         />
       </div>
-      <button id="btn-sample" type="button" class="rounded-md border border-zinc-700 bg-zinc-800 px-3 py-1 text-xs text-zinc-200 hover:bg-zinc-700 cursor-pointer">
+      <button id="btn-sample" type="button" class="rounded-md border border-zinc-700 bg-zinc-800 px-3 py-1.5 text-xs text-zinc-200 hover:bg-zinc-700 cursor-pointer">
         Load Sample
       </button>
-      <button id="btn-clear" type="button" class="rounded-md border border-zinc-800 bg-zinc-900 px-3 py-1 text-xs text-zinc-400 hover:text-zinc-200 cursor-pointer">
+      <button id="btn-clear" type="button" class="rounded-md border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-xs text-zinc-400 hover:text-zinc-200 cursor-pointer">
         Clear
       </button>
     </div>
 
-    <div id="ts-error" class="hidden rounded-lg border border-red-500/30 bg-red-950/30 px-4 py-3 text-xs text-red-300 font-mono"></div>
+    <div id="ts-error" role="alert" class="hidden wrap-anywhere rounded-lg border border-red-500/30 bg-red-950/30 px-4 py-3 text-xs text-red-300 font-mono"></div>
 
     <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-      <div class="space-y-2">
-        <span class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Raw JSON Input</span>
+      <div class="flex min-w-0 flex-col gap-2">
+        <label for="json-input" class="flex min-h-6 items-center text-xs font-semibold uppercase tracking-wider text-zinc-400">Raw JSON Input</label>
         <textarea
           id="json-input"
           rows="14"
           spellcheck="false"
           placeholder='{"id": 42, "user": {"name": "Grace", "active": true}}'
-          class="w-full rounded-xl border border-zinc-800 bg-zinc-900 p-3.5 font-mono text-xs text-zinc-100 placeholder-zinc-600 focus:border-emerald-500 focus:outline-none"
+          class="w-full flex-1 rounded-xl border border-zinc-800 bg-zinc-900 px-4 py-5 font-mono text-xs text-zinc-100 placeholder-zinc-500 focus:border-emerald-500 focus:outline-none"
         ></textarea>
       </div>
 
-      <div class="space-y-2">
-        <div class="flex items-center justify-between">
+      <div class="flex min-w-0 flex-col gap-2">
+        <div class="flex min-h-6 items-center justify-between">
           <span class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Generated TypeScript</span>
           <button id="btn-copy" type="button" class="rounded border border-zinc-700 bg-zinc-800 px-2 py-0.5 text-[11px] text-zinc-300 hover:bg-zinc-700 cursor-pointer">
             Copy Output
           </button>
         </div>
-        <pre id="ts-output" class="min-h-[290px] overflow-x-auto rounded-xl border border-zinc-800 bg-zinc-900/60 p-3.5 font-mono text-xs text-emerald-300"></pre>
+        <pre id="ts-output" class="min-h-[266px] flex-1 overflow-auto rounded-xl border border-zinc-800 bg-zinc-900/60 px-4 py-5 font-mono text-xs text-emerald-300"></pre>
       </div>
     </div>
 
@@ -64,7 +64,7 @@ import ToolLayout from '../layouts/ToolLayout.astro';
         Writing TypeScript definitions by hand for large REST or GraphQL payloads is tedious and error-prone. This generator recursively inspects every key, primitive value, array element, and nested object in your JSON sample to emit clean, modular <code class="text-zinc-300">export interface</code> blocks.
       </p>
       <p>
-        When arrays contain objects with varying optional properties, the type walker merges keys across items and marks missing fields with <code class="text-zinc-300">?</code> so strict TypeScript builds compile cleanly without runtime surprises.
+        The generator combines fields across objects in an array. A field missing from some objects gets a <code class="text-zinc-300">?</code>. If a field has several types, the output includes each one.
       </p>
       <p>
         Because real API responses often contain customer records, internal IDs, or proprietary schemas, everything runs locally in a lightweight client-side parser with zero server transmission.
@@ -73,54 +73,12 @@ import ToolLayout from '../layouts/ToolLayout.astro';
   </div>
 
   <script>
+    import { generateInterfaces } from '../lib/json-to-typescript';
+
     const jsonInput = document.getElementById('json-input') as HTMLTextAreaElement;
     const rootInput = document.getElementById('root-name') as HTMLInputElement;
     const tsOutput = document.getElementById('ts-output') as HTMLPreElement;
     const errBox = document.getElementById('ts-error') as HTMLDivElement;
-
-    function toPascalCase(str: string): string {
-      const cleaned = str.replace(/[^a-zA-Z0-9]+/g, ' ').trim();
-      if (!cleaned) return 'Item';
-      return cleaned
-        .split(/\s+/)
-        .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
-        .join('');
-    }
-
-    function generateInterfaces(data: unknown, rootName: string): string {
-      const interfaces = new Map<string, string>();
-
-      function inferType(val: unknown, nameHint: string): string {
-        if (val === null) return 'null';
-        if (Array.isArray(val)) {
-          if (val.length === 0) return 'unknown[]';
-          const elemTypes = Array.from(new Set(val.map((item) => inferType(item, `${nameHint}Item`))));
-          const joined = elemTypes.length > 1 ? `(${elemTypes.join(' | ')})` : elemTypes[0];
-          return `${joined}[]`;
-        }
-        if (typeof val === 'object') {
-          const ifaceName = toPascalCase(nameHint);
-          const entries = Object.entries(val as Record<string, unknown>);
-          if (entries.length === 0) return 'Record<string, unknown>';
-
-          const lines = entries.map(([k, v]) => {
-            const safeKey = /^[a-zA-Z_$][a-zA-Z0-9_$]*$/.test(k) ? k : JSON.stringify(k);
-            const propType = inferType(v, k);
-            return `  ${safeKey}: ${propType};`;
-          });
-
-          interfaces.set(ifaceName, `export interface ${ifaceName} {\n${lines.join('\n')}\n}`);
-          return ifaceName;
-        }
-        return typeof val;
-      }
-
-      const topType = inferType(data, rootName || 'RootResponse');
-      if (interfaces.size === 0) {
-        return `export type ${toPascalCase(rootName || 'RootResponse')} = ${topType};`;
-      }
-      return Array.from(interfaces.values()).reverse().join('\n\n');
-    }
 
     function run() {
       const raw = jsonInput.value.trim();
@@ -131,7 +89,7 @@ import ToolLayout from '../layouts/ToolLayout.astro';
       }
       try {
         const parsed = JSON.parse(raw);
-        tsOutput.textContent = generateInterfaces(parsed, rootInput.value.trim() || 'RootResponse');
+        tsOutput.textContent = generateInterfaces(parsed, rootInput.value);
       } catch (e) {
         tsOutput.textContent = '';
         errBox.textContent = `JSON Parse Error: ${e instanceof Error ? e.message : 'Invalid JSON'}`;

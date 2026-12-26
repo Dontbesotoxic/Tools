@@ -11,14 +11,14 @@ import ToolLayout from '../layouts/ToolLayout.astro';
     <div>
       <h1 class="text-2xl font-bold text-zinc-100 sm:text-3xl">JWT Decoder & Inspector</h1>
       <p class="mt-1 text-sm text-zinc-400">
-        Paste a Bearer token or raw JWT below to inspect its header, payload claims, and expiration status.
+        Inspect the header, claims and expiry in your browser. This decoder does not verify the signature.
       </p>
     </div>
 
     <div class="space-y-2">
-      <div class="flex items-center justify-between">
-        <label for="jwt-input" class="text-xs font-semibold uppercase tracking-wider text-zinc-400">
-          Encoded JWT
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <label for="jwt-input" class="text-sm font-medium text-zinc-200">
+          Paste a JWT or Bearer token
         </label>
         <div class="flex items-center gap-2">
           <button
@@ -43,7 +43,9 @@ import ToolLayout from '../layouts/ToolLayout.astro';
         rows="4"
         spellcheck="false"
         placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
-        class="w-full rounded-xl border border-zinc-800 bg-zinc-900 p-3.5 font-mono text-xs text-zinc-100 placeholder-zinc-600 focus:border-emerald-500 focus:outline-none"
+        autocomplete="off"
+        autocapitalize="off"
+        class="block w-full rounded-xl border border-emerald-500/50 bg-zinc-900 p-4 font-mono text-xs text-zinc-100 placeholder-zinc-500 focus:border-emerald-400 focus:ring-2 focus:ring-emerald-500/30 focus:outline-none"
       ></textarea>
     </div>
 
@@ -52,7 +54,7 @@ import ToolLayout from '../layouts/ToolLayout.astro';
     <div id="jwt-status" class="hidden flex flex-wrap gap-2 text-xs"></div>
 
     <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
-      <div class="rounded-xl border border-zinc-800 bg-zinc-900/60 p-4 space-y-2">
+      <div class="min-w-0 rounded-xl border border-zinc-800 bg-zinc-900/60 p-4 space-y-2">
         <div class="flex items-center justify-between">
           <span class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Header (JOSE)</span>
           <button
@@ -66,7 +68,7 @@ import ToolLayout from '../layouts/ToolLayout.astro';
         <pre id="header-out" class="overflow-x-auto font-mono text-xs text-emerald-300 min-h-[140px]">{}</pre>
       </div>
 
-      <div class="rounded-xl border border-zinc-800 bg-zinc-900/60 p-4 space-y-2">
+      <div class="min-w-0 rounded-xl border border-zinc-800 bg-zinc-900/60 p-4 space-y-2">
         <div class="flex items-center justify-between">
           <span class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Payload (Claims)</span>
           <button
@@ -139,7 +141,7 @@ import ToolLayout from '../layouts/ToolLayout.astro';
           badges.push(
             isExpired
               ? `<span class="rounded-md border border-red-500/30 bg-red-950/40 px-2.5 py-1 text-red-300">Expired: ${formatTimestamp(payload.exp)}</span>`
-              : `<span class="rounded-md border border-emerald-500/30 bg-emerald-950/40 px-2.5 py-1 text-emerald-300">Valid until: ${formatTimestamp(payload.exp)}</span>`
+              : `<span class="rounded-md border border-emerald-500/30 bg-emerald-950/40 px-2.5 py-1 text-emerald-300">Expires: ${formatTimestamp(payload.exp)}</span>`
           );
         }
         if (typeof payload.iat === 'number') {
