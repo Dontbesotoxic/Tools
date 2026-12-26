@@ -30,7 +30,7 @@ import ToolLayout from '../layouts/ToolLayout.astro';
       <div class="space-y-2">
         <div class="flex items-center justify-between">
           <label for="json-box" class="text-xs font-semibold uppercase tracking-wider text-zinc-400">JSON</label>
-          <button data-copy-val="json-box" type="button" class="copy-val-btn rounded border border-zinc-700 bg-zinc-800 px-2 py-0.5 text-[11px] text-zinc-300 hover:bg-zinc-700 cursor-pointer">
+          <button data-copy-val="json-box" type="button" disabled class="copy-val-btn rounded border border-zinc-700 bg-zinc-800 px-2 py-0.5 text-[11px] text-zinc-300 enabled:hover:bg-zinc-700 cursor-pointer disabled:cursor-not-allowed disabled:opacity-60">
             Copy Output
           </button>
         </div>
@@ -46,7 +46,7 @@ import ToolLayout from '../layouts/ToolLayout.astro';
       <div class="space-y-2">
         <div class="flex items-center justify-between">
           <label for="yaml-box" class="text-xs font-semibold uppercase tracking-wider text-zinc-400">YAML</label>
-          <button data-copy-val="yaml-box" type="button" class="copy-val-btn rounded border border-zinc-700 bg-zinc-800 px-2 py-0.5 text-[11px] text-zinc-300 hover:bg-zinc-700 cursor-pointer">
+          <button data-copy-val="yaml-box" type="button" disabled class="copy-val-btn rounded border border-zinc-700 bg-zinc-800 px-2 py-0.5 text-[11px] text-zinc-300 enabled:hover:bg-zinc-700 cursor-pointer disabled:cursor-not-allowed disabled:opacity-60">
             Copy Output
           </button>
         </div>
@@ -81,44 +81,34 @@ import ToolLayout from '../layouts/ToolLayout.astro';
     const yamlBox = document.getElementById('yaml-box') as HTMLTextAreaElement;
     const errBox = document.getElementById('sync-error') as HTMLDivElement;
 
-    function showError(msg: string) {
-      errBox.textContent = msg;
-      errBox.classList.remove('hidden');
-    }
+    const copyButtons = document.querySelectorAll<HTMLButtonElement>('.copy-val-btn');
 
-    function clearError() {
+    function sync(source: HTMLTextAreaElement) {
+      const fromJson = source === jsonBox;
+      const target = fromJson ? yamlBox : jsonBox;
+      const input = source.value.trim();
       errBox.classList.add('hidden');
+      copyButtons.forEach((btn) => (btn.disabled = true));
+      if (!input) {
+        target.value = '';
+        return;
+      }
+      try {
+        target.value = fromJson
+          ? dump(JSON.parse(input), { indent: 2, lineWidth: -1 })
+          : JSON.stringify(load(input), null, 2) ?? '';
+        copyButtons.forEach((btn) => (btn.disabled = !target.value));
+      } catch (e) {
+        const format = fromJson ? 'JSON' : 'YAML';
+        const message = e instanceof Error ? e.message : 'Invalid input';
+        const hint = target.value ? ' The other panel still shows the last successful conversion.' : '';
+        errBox.textContent = `${format} Error: ${message}${hint}`;
+        errBox.classList.remove('hidden');
+      }
     }
 
-    jsonBox.addEventListener('input', () => {
-      const val = jsonBox.value.trim();
-      clearError();
-      if (!val) {
-        yamlBox.value = '';
-        return;
-      }
-      try {
-        const parsed = JSON.parse(val);
-        yamlBox.value = dump(parsed, { indent: 2, lineWidth: -1 });
-      } catch (e) {
-        showError(`JSON Error: ${e instanceof Error ? e.message : 'Invalid JSON'}`);
-      }
-    });
-
-    yamlBox.addEventListener('input', () => {
-      const val = yamlBox.value.trim();
-      clearError();
-      if (!val) {
-        jsonBox.value = '';
-        return;
-      }
-      try {
-        const parsed = load(val);
-        jsonBox.value = JSON.stringify(parsed, null, 2);
-      } catch (e) {
-        showError(`YAML Error: ${e instanceof Error ? e.message : 'Invalid YAML'}`);
-      }
-    });
+    jsonBox.addEventListener('input', () => sync(jsonBox));
+    yamlBox.addEventListener('input', () => sync(yamlBox));
 
     document.getElementById('btn-sample')?.addEventListener('click', () => {
       jsonBox.value = JSON.stringify(
@@ -131,18 +121,17 @@ import ToolLayout from '../layouts/ToolLayout.astro';
         null,
         2
       );
-      jsonBox.dispatchEvent(new Event('input'));
+      sync(jsonBox);
     });
 
     document.getElementById('btn-clear')?.addEventListener('click', () => {
       jsonBox.value = '';
-      yamlBox.value = '';
-      clearError();
+      sync(jsonBox);
     });
 
-    document.querySelectorAll('.copy-val-btn').forEach((btn) => {
+    copyButtons.forEach((btn) => {
       btn.addEventListener('click', async () => {
-        const id = (btn as HTMLElement).dataset.copyVal;
+        const id = btn.dataset.copyVal;
         const el = id ? (document.getElementById(id) as HTMLTextAreaElement) : null;
         if (!el) return;
         await navigator.clipboard.writeText(el.value);
